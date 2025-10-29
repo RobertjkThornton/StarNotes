@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import simpledialog
+from tkinter import messagebox
 import os as os
 import shutil as shutil
 
@@ -60,30 +61,43 @@ loginButton.pack(pady=20)
 
 #Opens new window upon successful login
 def openNotesApp():
-    notesApp = tk.Tk()
-    notesApp.title("Notes")
-    notesApp.geometry("1000x600")
 
-    ##new notes button
-    notesButtonFrame = tk.Frame(notesApp)
-    notesButtonFrame.pack(pady=5)
+    #creates new file buttons to open and updates for new/deleted ones
+    def CheckFiles():
+        #removes all avalible buttons for files
+        for widget in scrollable_frame.winfo_children():
+            widget.destroy()
 
-    creatNoteButton = tk.Button(notesButtonFrame, text = "Create File",command=lambda: createFile())
-    creatNoteButton.pack(pady=2)
-    
-    #Notes Display
-    notesFrame = tk.Frame(notesApp)
-    notesFrame.pack(fill="both", expand=True)
+        #creates new ones for every file with the apropriate name
+        for file in os.listdir(folder_path):
+            fileName = file[:-4]
+            tk.Button(scrollable_frame, text=fileName,command=lambda f=file: openNote(f)).pack(pady=2)
 
-    canvas = tk.Canvas(notesFrame)
-    scrollbar = tk.Scrollbar(notesFrame, orient="vertical", command=canvas.yview)
-    canvas.configure(yscrollcommand=scrollbar.set)
+        #restarts the checkfiles update after a second
+        notesApp.after(1000, CheckFiles)
 
-    canvas.pack(side="left", fill="both", expand=True)
-    scrollbar.pack(side="right", fill="y")
+    #function to create a new file
+    def createFile():
+        #popup to get name
+        fileName = simpledialog.askstring("Input", "Enter your File name:")
+        #check names not just spaces or empty
+        if fileName.isspace() or fileName == "":
+            messagebox.showinfo("Error", "Name Must Not Be Blank")
+            createFile()
+            return
+        
+        #adds .txt as a requirment
+        fileName = fileName + ".txt"
 
-    scrollable_frame = tk.Frame(canvas)
-    canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+        filePath = os.path.join(folder_path, fileName)
+
+        #deosnt allow the creation of file of same name so it wont overwrite a file
+        if os.path.exists(filePath):
+            messagebox.showinfo("Error", "File Already Exists")
+            createFile()
+        else:
+            open(filePath, "w").close()
+            openNote(fileName)
 
     #scroll control
     def on_scroll(event):
@@ -104,44 +118,72 @@ def openNotesApp():
     #undoes the mouse bind
     def _unbind_mousewheel(event):
         canvas.unbind_all("<MouseWheel>")
+    
+    #create app window
+    notesApp = tk.Tk()
+    notesApp.title("Notes")
+    notesApp.geometry("1000x600")
+
+    ##new notes button
+    notesButtonFrame = tk.Frame(notesApp)
+    notesButtonFrame.pack(pady=5)
+
+    creatNoteButton = tk.Button(notesButtonFrame, text = "Create File",command=lambda: createFile())
+    creatNoteButton.pack(pady=2)
+    
+    #Notes Display
+    notesFrame = tk.Frame(notesApp)
+    notesFrame.pack(fill="both", expand=True)
+
+    #scroll gui
+    canvas = tk.Canvas(notesFrame)
+    scrollbar = tk.Scrollbar(notesFrame, orient="vertical", command=canvas.yview)
+    canvas.configure(yscrollcommand=scrollbar.set)
+    
+    canvas.pack(side="left", fill="both", expand=True)
+    scrollbar.pack(side="right", fill="y")
+
+    scrollable_frame = tk.Frame(canvas)
+    canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
 
     scrollable_frame.bind("<Configure>", on_frame_configure)
     canvas.bind("<Enter>", _bind_mousewheel)
     canvas.bind("<Leave>", _unbind_mousewheel)
 
-    #creates new file buttons to open and updates for new/deleted ones
-    def CheckFiles():
-        #removes all avalible buttons for files
-        for widget in scrollable_frame.winfo_children():
-            widget.destroy()
-
-        #creates new ones for every file with the apropriate name
-        for file in os.listdir(folder_path):
-            fileName = file[:-4]
-            tk.Button(scrollable_frame, text=fileName,command=lambda f=file: openFile(f)).pack(pady=2)
-
-        #restarts the checkfiles update after a second
-        notesApp.after(1000, CheckFiles)
-
-    #function to create a new file
-    def createFile():
-        fileName = simpledialog.askstring("Input", "Enter your File name:")
-        fileName = fileName + ".txt"
-        filePath = os.path.join(folder_path, fileName)
-        open(filePath, "w").close()
-
-
-        openNote(fileName)
-
-    #just calls openNote could be simplified
-    def openFile(fileName):
-        openNote(fileName)
 
     #inital run of CheckFiles
-    notesApp.after(1000, CheckFiles)
+    CheckFiles()
 
 def openNote(fileName):
+    
+    ##needed for a potential error handling
+    saveAfter = None
 
+    #autosave of the file
+    def save():
+        nonlocal saveAfter
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(textbox.get("1.0", tk.END))
+        #times it to save again after 1 second
+        saveAfter = note.after(1000, save)
+
+    #avoids an error with the autosave by cancelling the autosave task
+    def onClose():
+        nonlocal saveAfter
+        if saveAfter:
+            note.after_cancel(saveAfter)
+            saveAfter = None
+        note.destroy()
+
+    #delete file
+    def deleteFile():
+        nonlocal saveAfter
+        if saveAfter:
+            note.after_cancel(saveAfter)
+            saveAfter = None
+        os.remove(path)
+        note.destroy()
+        
     #finds the path of the file by hte name of it
     path = os.path.join(folder_path, fileName)
 
@@ -161,22 +203,12 @@ def openNote(fileName):
     textbox = tk.Text(note, wrap="word")
     textbox.pack(fill="both", expand=True)
     textbox.insert("1.0", content)
-
-    #manual save of file possible to make this an automatic call
-    def save():
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(textbox.get("1.0", tk.END))
-
-    #save button
-    tk.Button(notesFrame, text = "Save",command= save).pack(pady=2)
-    
-    #delete file
-    def deleteFile():
-        os.remove(path)
-        note.destroy()
     
     #delete file button
     tk.Button(notesFrame, text = "Delete File",command= lambda : deleteFile()).pack(pady=2)
+    note.protocol("WM_DELETE_WINDOW", onClose)
+    save()
+    
 
 # Start the program
 
