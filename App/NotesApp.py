@@ -1,39 +1,88 @@
 import tkinter as tk
+
 from tkinter import simpledialog
 from tkinter import messagebox
-import os as os
-import shutil as shutil
+from tkinter import font
+import bcrypt
+import os
+import json
 
 folder_name = "NoteFiles"
-
 os.makedirs(folder_name, exist_ok=True)
-    
-
 folder_path = os.path.join(os.getcwd(), folder_name)
+
+##later make each user have its own folder of files
+
 
 #Opens main window Sets window title and size
 notes = tk.Tk()
 notes.title("Encrypted Notes Login")
 notes.geometry("1000x600")
 
-# Temporary user and password list
-users = ["MN4M","1"]
-passes = ["admin","1"]
 
-#current login check system needs to be repalced
+#login check
 def loginCheck():
-    user = UserName.get()
-    password = Passwordbox.get()
-    
-    if user in users:
-        index = users.index(user)
-        if password == passes[index]:
-            openNotesApp()
-            notes.destroy()  # closes the app
-        else:
-            print("Incorrect password.")
+
+    if CheckUser(UserName.get(),Passwordbox.get()):
+        openNotesApp()
+        notes.destroy()  # closes the app
     else:
-        print("Username not found.")
+        messagebox.showerror("Error", "Invalid Username Or Password", parent=notes)
+
+def createAcct():
+    newUser:str
+    newPass:str
+    canAdd = False
+    users = load_users()
+
+    choosingUser = True
+    while choosingUser:
+        newUser = simpledialog.askstring("Input", "Enter New Account Name:", parent=notes)
+        if newUser not in users:
+            break
+        else:
+            messagebox.showerror("Error", "Invalid Username", parent=notes)
+
+    chooingPassword = True
+    while chooingPassword:
+        newPass = simpledialog.askstring("Input", "Enter A Password:", parent=notes)
+        if newPass is None:
+            break
+
+        confPass = simpledialog.askstring("Input", "Confirm Password:", parent=notes)
+        if newPass == confPass:
+            canAdd = True
+            break
+        else:   
+            messagebox.showerror("Error", "Passwords Do Not Match", parent=notes)
+            
+    if canAdd:
+        addNewUser(newUser,newPass)
+
+def addNewUser(UserName:str,Password:str):
+    passBytes = Password.encode("utf-8")
+    hashed = bcrypt.hashpw(passBytes, bcrypt.gensalt())
+    record = {"username":UserName, "hash":hashed.decode("utf-8")}
+    with open("User.txt", "a", encoding="utf-8") as f:
+        f.write(json.dumps(record) + "\n")
+
+def load_users():
+    users = {}
+    if os.path.exists("User.txt"):
+        with open("User.txt", "r", encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                rec = json.loads(line)
+                users[rec["username"]] = rec["hash"].encode("utf-8")
+    return users
+
+def CheckUser(UserName:str,Password:str):
+    users = load_users()
+    if UserName not in users:
+        return False
+    stored_hash = users[UserName]  # bytes
+    return bcrypt.checkpw(Password.encode("utf-8"), stored_hash)
 
 #### Username Label + box
 loginNameFrame = tk.Frame(notes)
@@ -59,11 +108,23 @@ Passwordbox.pack(side=tk.LEFT, padx=5)
 loginButton = tk.Button(notes, text="Login", width=15, command=loginCheck)
 loginButton.pack(pady=20)
 
+#### Create Account
+createAccount = tk.Button(notes, text="Create New Account", width=15, command=createAcct)
+createAccount.pack(pady=20)
+
 #Opens new window upon successful login
 def openNotesApp():
+    #create app window
+    notesApp = tk.Tk()
+    notesApp.title("Notes")
+    notesApp.geometry("1000x600")
+
+    bigFont = font.Font(family="Helvetica", size=50)
 
     #creates new file buttons to open and updates for new/deleted ones
     def CheckFiles():
+        
+
         #removes all avalible buttons for files
         for widget in scrollable_frame.winfo_children():
             widget.destroy()
@@ -71,7 +132,7 @@ def openNotesApp():
         #creates new ones for every file with the apropriate name
         for file in os.listdir(folder_path):
             fileName = file[:-4]
-            tk.Button(scrollable_frame, text=fileName,command=lambda f=file: openNote(f)).pack(pady=2)
+            tk.Button(scrollable_frame, text=fileName,font=bigFont,width=20, height=2,command=lambda f=file: openNote(f)).pack(side=tk.TOP,pady=2)
 
         #restarts the checkfiles update after a second
         notesApp.after(1000, CheckFiles)
@@ -81,8 +142,8 @@ def openNotesApp():
         #popup to get name
         fileName = simpledialog.askstring("Input", "Enter your File name:")
         #check names not just spaces or empty
-        if fileName.isspace() or fileName == "":
-            messagebox.showinfo("Error", "Name Must Not Be Blank")
+        if fileName is None or fileName.isspace() or fileName == "":
+            messagebox.showinfo("Error", "Name Must Not Be Blank",parent=notesApp)
             createFile()
             return
         
@@ -93,7 +154,7 @@ def openNotesApp():
 
         #deosnt allow the creation of file of same name so it wont overwrite a file
         if os.path.exists(filePath):
-            messagebox.showinfo("Error", "File Already Exists")
+            messagebox.showinfo("Error", "File Already Exists",parent=notesApp)
             createFile()
         else:
             open(filePath, "w").close()
@@ -119,10 +180,6 @@ def openNotesApp():
     def _unbind_mousewheel(event):
         canvas.unbind_all("<MouseWheel>")
     
-    #create app window
-    notesApp = tk.Tk()
-    notesApp.title("Notes")
-    notesApp.geometry("1000x600")
 
     ##new notes button
     notesButtonFrame = tk.Frame(notesApp)
@@ -209,7 +266,6 @@ def openNote(fileName):
     note.protocol("WM_DELETE_WINDOW", onClose)
     save()
     
-
 # Start the program
 
 notes.mainloop()
