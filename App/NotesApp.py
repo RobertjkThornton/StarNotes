@@ -7,12 +7,9 @@ import bcrypt
 import os
 import json
 
-folder_name = "NoteFiles"
-os.makedirs(folder_name, exist_ok=True)
-folder_path = os.path.join(os.getcwd(), folder_name)
 
-##later make each user have its own folder of files
-
+os.makedirs("Accounts", exist_ok=True)
+accountsPath = os.path.join(os.getcwd(), "Accounts")
 
 #Opens main window Sets window title and size
 notes = tk.Tk()
@@ -22,9 +19,9 @@ notes.geometry("1000x600")
 
 #login check
 def loginCheck():
-
-    if CheckUser(UserName.get(),Passwordbox.get()):
-        openNotesApp()
+    User = UserName.get()
+    if CheckUser(User,Passwordbox.get()):
+        openNotesApp(User)
         notes.destroy()  # closes the app
     else:
         messagebox.showerror("Error", "Invalid Username Or Password", parent=notes)
@@ -63,13 +60,13 @@ def addNewUser(UserName:str,Password:str):
     passBytes = Password.encode("utf-8")
     hashed = bcrypt.hashpw(passBytes, bcrypt.gensalt())
     record = {"username":UserName, "hash":hashed.decode("utf-8")}
-    with open("User.txt", "a", encoding="utf-8") as f:
+    with open("Users.txt", "a", encoding="utf-8") as f:
         f.write(json.dumps(record) + "\n")
 
 def load_users():
     users = {}
-    if os.path.exists("User.txt"):
-        with open("User.txt", "r", encoding="utf-8") as f:
+    if os.path.exists("Users.txt"):
+        with open("Users.txt", "r", encoding="utf-8") as f:
             for line in f:
                 if not line.strip():
                     continue
@@ -113,13 +110,16 @@ createAccount = tk.Button(notes, text="Create New Account", width=15, command=cr
 createAccount.pack(pady=20)
 
 #Opens new window upon successful login
-def openNotesApp():
+def openNotesApp(AcctName:str):
     #create app window
     notesApp = tk.Tk()
     notesApp.title("Notes")
     notesApp.geometry("1000x600")
 
     bigFont = font.Font(family="Helvetica", size=50)
+
+    acctPath = os.path.join(os.getcwd(),accountsPath,AcctName)
+    os.makedirs(acctPath, exist_ok=True)
 
     #creates new file buttons to open and updates for new/deleted ones
     def CheckFiles():
@@ -130,9 +130,9 @@ def openNotesApp():
             widget.destroy()
 
         #creates new ones for every file with the apropriate name
-        for file in os.listdir(folder_path):
+        for file in os.listdir(acctPath):
             fileName = file[:-4]
-            tk.Button(scrollable_frame, text=fileName,font=bigFont,width=20, height=2,command=lambda f=file: openNote(f)).pack(side=tk.TOP,pady=2)
+            tk.Button(scrollable_frame, text=fileName,font=bigFont,width=20, height=2,command=lambda f=file: openNote(acctPath,f)).pack(side=tk.TOP,pady=2)
 
         #restarts the checkfiles update after a second
         notesApp.after(1000, CheckFiles)
@@ -150,7 +150,7 @@ def openNotesApp():
         #adds .txt as a requirment
         fileName = fileName + ".txt"
 
-        filePath = os.path.join(folder_path, fileName)
+        filePath = os.path.join(acctPath, fileName)
 
         #deosnt allow the creation of file of same name so it wont overwrite a file
         if os.path.exists(filePath):
@@ -158,7 +158,7 @@ def openNotesApp():
             createFile()
         else:
             open(filePath, "w").close()
-            openNote(fileName)
+            openNote(acctPath,fileName)
 
     #scroll control
     def on_scroll(event):
@@ -211,7 +211,7 @@ def openNotesApp():
     #inital run of CheckFiles
     CheckFiles()
 
-def openNote(fileName):
+def openNote(acctPath,fileName):
     
     ##needed for a potential error handling
     saveAfter = None
@@ -242,7 +242,7 @@ def openNote(fileName):
         note.destroy()
         
     #finds the path of the file by hte name of it
-    path = os.path.join(folder_path, fileName)
+    path = os.path.join(acctPath, fileName)
 
     #create note window
     note = tk.Tk()
