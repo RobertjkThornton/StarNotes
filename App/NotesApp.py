@@ -6,7 +6,9 @@ from tkinter import font
 import bcrypt
 import os
 import json
-
+import cryptography
+from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 os.makedirs("Accounts", exist_ok=True)
 accountsPath = os.path.join(os.getcwd(), "Accounts")
@@ -16,21 +18,20 @@ notes = tk.Tk()
 notes.title("Encrypted Notes Login")
 notes.geometry("1000x600")
 
-
 #login check
-def loginCheck():
+def LoginCheck():
     User = UserName.get()
     if CheckUser(User,Passwordbox.get()):
-        openNotesApp(User)
+        OpenNotesApp(User)
         notes.destroy()  # closes the app
     else:
         messagebox.showerror("Error", "Invalid Username Or Password", parent=notes)
 
-def createAcct():
+def CreateAcct():
     newUser:str
     newPass:str
     canAdd = False
-    users = load_users()
+    users = LoadUsers()
 
     choosingUser = True
     while choosingUser:
@@ -54,16 +55,16 @@ def createAcct():
             messagebox.showerror("Error", "Passwords Do Not Match", parent=notes)
             
     if canAdd:
-        addNewUser(newUser,newPass)
+        AddNewUser(newUser,newPass)
 
-def addNewUser(UserName:str,Password:str):
+def AddNewUser(UserName:str,Password:str):
     passBytes = Password.encode("utf-8")
     hashed = bcrypt.hashpw(passBytes, bcrypt.gensalt())
     record = {"username":UserName, "hash":hashed.decode("utf-8")}
     with open("Users.txt", "a", encoding="utf-8") as f:
         f.write(json.dumps(record) + "\n")
 
-def load_users():
+def LoadUsers():
     users = {}
     if os.path.exists("Users.txt"):
         with open("Users.txt", "r", encoding="utf-8") as f:
@@ -75,11 +76,11 @@ def load_users():
     return users
 
 def CheckUser(UserName:str,Password:str):
-    users = load_users()
+    users = LoadUsers()
     if UserName not in users:
         return False
-    stored_hash = users[UserName]  # bytes
-    return bcrypt.checkpw(Password.encode("utf-8"), stored_hash)
+    storedHash = users[UserName]  # bytes
+    return bcrypt.checkpw(Password.encode("utf-8"), storedHash)
 
 #### Username Label + box
 loginNameFrame = tk.Frame(notes)
@@ -102,15 +103,15 @@ Passwordbox = tk.Entry(loginPassFrame, width=30, show="*")
 Passwordbox.pack(side=tk.LEFT, padx=5)
 
 # Login Button
-loginButton = tk.Button(notes, text="Login", width=15, command=loginCheck)
+loginButton = tk.Button(notes, text="Login", width=15, command=LoginCheck)
 loginButton.pack(pady=20)
 
 #### Create Account
-createAccount = tk.Button(notes, text="Create New Account", width=15, command=createAcct)
+createAccount = tk.Button(notes, text="Create New Account", width=15, command=CreateAcct)
 createAccount.pack(pady=20)
 
 #Opens new window upon successful login
-def openNotesApp(AcctName:str):
+def OpenNotesApp(AcctName:str):
     #create app window
     notesApp = tk.Tk()
     notesApp.title("Notes")
@@ -120,31 +121,32 @@ def openNotesApp(AcctName:str):
 
     acctPath = os.path.join(os.getcwd(),accountsPath,AcctName)
     os.makedirs(acctPath, exist_ok=True)
-
+    
     #creates new file buttons to open and updates for new/deleted ones
     def CheckFiles():
         
-
+        
         #removes all avalible buttons for files
-        for widget in scrollable_frame.winfo_children():
+        for widget in scrollableFrame.winfo_children():
             widget.destroy()
 
         #creates new ones for every file with the apropriate name
-        for file in os.listdir(acctPath):
+        for file in os.listdir(acctPath)[1:]:
             fileName = file[:-4]
-            tk.Button(scrollable_frame, text=fileName,font=bigFont,width=20, height=2,command=lambda f=file: openNote(acctPath,f)).pack(side=tk.TOP,pady=2)
+            tk.Button(scrollableFrame, text=fileName,font=bigFont,width=20, height=2,command=lambda f=file: OpenNote(acctPath,f)).pack(side=tk.TOP,pady=2)
 
         #restarts the checkfiles update after a second
         notesApp.after(1000, CheckFiles)
 
     #function to create a new file
-    def createFile():
+    def CreateFile():
         #popup to get name
         fileName = simpledialog.askstring("Input", "Enter your File name:")
         #check names not just spaces or empty
-        if fileName is None or fileName.isspace() or fileName == "":
+        if fileName is None:
+            return
+        elif fileName is fileName.isspace() or fileName == "":
             messagebox.showinfo("Error", "Name Must Not Be Blank",parent=notesApp)
-            createFile()
             return
         
         #adds .txt as a requirment
@@ -155,29 +157,44 @@ def openNotesApp(AcctName:str):
         #deosnt allow the creation of file of same name so it wont overwrite a file
         if os.path.exists(filePath):
             messagebox.showinfo("Error", "File Already Exists",parent=notesApp)
-            createFile()
+            return
         else:
-            open(filePath, "w").close()
-            openNote(acctPath,fileName)
+            cipher = FolderKey(acctPath)
+            encryptedBlank = cipher.encrypt(b"")
+            with open(filePath, "wb") as f:
+                f.write(encryptedBlank)
+            OpenNote(acctPath,fileName)
 
+    def FolderKey(folder):
+        keyFile = os.path.join(folder, ".key")
+        if not os.path.exists(keyFile):
+            key = Fernet.generate_key()
+            with open(keyFile, "wb") as f:
+                f.write(key)
+        else:
+            with open(keyFile, "rb") as f:
+                key = f.read()
+    
+        return Fernet(key)
+    
     #scroll control
-    def on_scroll(event):
-        if scrollable_frame.winfo_reqheight() > canvas.winfo_height(): #only scrolls if the amount is bigger than window height
+    def OnScroll(event):
+        if scrollableFrame.winfo_reqheight() > canvas.winfo_height(): #only scrolls if the amount is bigger than window height
             if event.num == 4 or event.delta > 0:
                 canvas.yview_scroll(-1, "units")
             elif event.num == 5 or event.delta < 0:
                 canvas.yview_scroll(1, "units")
     
     #the clickable scroll bar
-    def on_frame_configure(event):
+    def OnFrameConfigure(event):
         canvas.configure(scrollregion=canvas.bbox("all"))
 
     #sets mouse wheel to scroll if on within anywhere on the window
-    def _bind_mousewheel(event):
-        canvas.bind_all("<MouseWheel>", on_scroll)
+    def BindMousewheel(event):
+        canvas.bind_all("<MouseWheel>", OnScroll)
 
     #undoes the mouse bind
-    def _unbind_mousewheel(event):
+    def UnbindMousewheel(event):
         canvas.unbind_all("<MouseWheel>")
     
 
@@ -185,7 +202,7 @@ def openNotesApp(AcctName:str):
     notesButtonFrame = tk.Frame(notesApp)
     notesButtonFrame.pack(pady=5)
 
-    creatNoteButton = tk.Button(notesButtonFrame, text = "Create File",command=lambda: createFile())
+    creatNoteButton = tk.Button(notesButtonFrame, text = "Create File",command=lambda: CreateFile())
     creatNoteButton.pack(pady=2)
     
     #Notes Display
@@ -200,32 +217,65 @@ def openNotesApp(AcctName:str):
     canvas.pack(side="left", fill="both", expand=True)
     scrollbar.pack(side="right", fill="y")
 
-    scrollable_frame = tk.Frame(canvas)
-    canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+    scrollableFrame = tk.Frame(canvas)
+    canvas.create_window((0, 0), window=scrollableFrame, anchor="nw")
 
-    scrollable_frame.bind("<Configure>", on_frame_configure)
-    canvas.bind("<Enter>", _bind_mousewheel)
-    canvas.bind("<Leave>", _unbind_mousewheel)
+    scrollableFrame.bind("<Configure>", OnFrameConfigure)
+    canvas.bind("<Enter>", BindMousewheel)
+    canvas.bind("<Leave>", UnbindMousewheel)
 
 
     #inital run of CheckFiles
     CheckFiles()
 
-def openNote(acctPath,fileName):
+def OpenNote(acctPath,fileName):
     
     ##needed for a potential error handling
     saveAfter = None
 
+    def FolderKey(folder):
+        keyFile = os.path.join(folder, ".key")
+        if not os.path.exists(keyFile):
+            key = Fernet.generate_key()
+            with open(keyFile, "wb") as f:
+                f.write(key)
+        else:
+            with open(keyFile, "rb") as f:
+                key = f.read()
+    
+        return Fernet(key)
+    
+    def SaveEncryptedFile(data):
+        cipher = FolderKey(acctPath)
+        encrypted = cipher.encrypt(data.encode())  # encrypt bytes
+        
+        filePath = os.path.join(acctPath, fileName)
+        with open(filePath, "wb") as f:
+            f.write(encrypted)
+
+    def LoadEncryptedFile():
+        cipher = FolderKey(acctPath)
+        
+        filePath = os.path.join(acctPath, fileName)
+        if not os.path.exists(filePath):
+            return ""  # Return empty if new file
+        
+        with open(filePath, "rb") as f:
+            encrypted = f.read()
+        
+        decrypted = cipher.decrypt(encrypted)
+        return decrypted.decode()
+
     #autosave of the file
     def save():
         nonlocal saveAfter
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(textbox.get("1.0", tk.END))
+        SaveEncryptedFile(textbox.get("1.0", tk.END)) 
+
         #times it to save again after 1 second
         saveAfter = note.after(1000, save)
 
     #avoids an error with the autosave by cancelling the autosave task
-    def onClose():
+    def OnClose():
         nonlocal saveAfter
         if saveAfter:
             note.after_cancel(saveAfter)
@@ -233,7 +283,7 @@ def openNote(acctPath,fileName):
         note.destroy()
 
     #delete file
-    def deleteFile():
+    def DeleteFile():
         nonlocal saveAfter
         if saveAfter:
             note.after_cancel(saveAfter)
@@ -252,9 +302,8 @@ def openNote(acctPath,fileName):
     notesFrame = tk.Frame(note)
     notesFrame.pack()
 
-    #opens file
-    with open(path, "r", encoding="utf-8") as file:
-        content = file.read()
+    #opens file and load data
+    content = LoadEncryptedFile()
 
     #text box for all the notes stuff
     textbox = tk.Text(note, wrap="word")
@@ -262,8 +311,8 @@ def openNote(acctPath,fileName):
     textbox.insert("1.0", content)
     
     #delete file button
-    tk.Button(notesFrame, text = "Delete File",command= lambda : deleteFile()).pack(pady=2)
-    note.protocol("WM_DELETE_WINDOW", onClose)
+    tk.Button(notesFrame, text = "Delete File",command= lambda : DeleteFile()).pack(pady=2)
+    note.protocol("WM_DELETE_WINDOW", OnClose)
     save()
     
 # Start the program
