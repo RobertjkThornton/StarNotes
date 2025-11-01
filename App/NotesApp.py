@@ -27,6 +27,8 @@ def OpenLogin():
     LoadLogin()
 
 #login check
+# main app method for checking the login credietials. 
+# calls CheckUser from secure_access and OpenNotesApp from UI
 def LoginCheck():
     User = UserName.get()
     pwd = Passwordbox.get()  # store password before destroying window
@@ -68,6 +70,7 @@ def FolderKey(folder, password):
 
     return Fernet(folderKey)
 
+# UI for creating a new account.
 def CreateAcct():
     newUser:simpledialog
     newPass:simpledialog
@@ -98,11 +101,13 @@ def CreateAcct():
     if canAdd:
         AddNewUser(newUser,newPass)
 
+# secure_access function for saving user information.
 def SaveUsers(users):
     with open("Users.txt", "w", encoding="utf-8") as f:
         for user in users:
             f.write(json.dumps(user) + "\n")
 
+# Secure_Access for adding a user / creating password.
 def AddNewUser(UserName:str,Password:str):
     users = LoadUsers()
     if any(u["username"] == UserName for u in users):
@@ -131,6 +136,8 @@ def ChangeUserDetails(UserName:str,Password:str,MaxAttempts:int,TimeoutTime:int)
     with open("Users.txt", "a", encoding="utf-8") as f:
         f.write(json.dumps(record) + "\n")
 
+#this is used by both a UI function (CreateAcct) and secure_access function (AddNewUser). 
+# unsure how to resolve this and where to place it.
 def LoadUsers():
     users = []
     if os.path.exists("Users.txt"):
@@ -142,6 +149,7 @@ def LoadUsers():
                 users.append(rec)
     return users
 
+#secure_access function for checking user credentials.
 def CheckUser(UserName:str,Password:str):
     users = LoadUsers()
     for user in users:
@@ -177,6 +185,7 @@ def CheckUser(UserName:str,Password:str):
     # username not found
     return "Invalid"
 
+# UI method for creating login screen. calls CreateAcct and LoginCheck
 def LoadLogin():
     global UserName
     global Passwordbox
@@ -209,6 +218,7 @@ def LoadLogin():
     createAccount = tk.Button(notes, text="Create New Account", width=15, command=CreateAcct)
     createAccount.pack(pady=20)
 
+#this method call technically starts the app by opening login screen.
 LoadLogin()
 
 #Opens new window upon successful login

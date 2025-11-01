@@ -1,3 +1,15 @@
+#Created by William Starling (J00709906)
+#Handles Security Access such as Password Creation, Verification, and Encryption of documents.
+
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
+
+'''
+Handles creating a password and storing it's hash value.
+parameters: id - unique identifier for the user
+            password - the password to be hashed and stored
+returns: boolean indicating success or failure
+'''
 def create_password(id: str, password: str) -> bool:
     succeeded = False
     try:
@@ -19,14 +31,14 @@ def update_password(id: str, old_password: str, new_password: str) -> bool:
     except Exception as e:
         raise e
 
-def get_hash(content: str) -> str:
-    hash_value = ""
+def get_encryption(content: str) -> str:
+    encrypted_value = ""
     try:
-        return hash_value
+        return encrypted_value
     except Exception as e:
         raise e
-    
-def reverse_hash(hash_value: str) -> str:
+
+def reverse_encryption(encrypted_value: str) -> str:
     content = ""
     try:
         return content
