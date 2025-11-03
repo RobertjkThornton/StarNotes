@@ -27,7 +27,7 @@ def OpenLogin():
     LoadLogin()
 
 #login check
-# main app method for checking the login credietials. 
+#ORGANIZATION: contoller logic method for checking the login credietials. 
 # calls CheckUser from secure_access and OpenNotesApp from UI
 def LoginCheck():
     User = UserName.get()
@@ -70,7 +70,7 @@ def FolderKey(folder, password):
 
     return Fernet(folderKey)
 
-# UI for creating a new account.
+#ORGANIZATION: UI for creating a new account.
 def CreateAcct():
     newUser:simpledialog
     newPass:simpledialog
@@ -101,13 +101,13 @@ def CreateAcct():
     if canAdd:
         AddNewUser(newUser,newPass)
 
-# secure_access function for saving user information.
+#ORGANIZATION: secure_access function for saving user information.
 def SaveUsers(users):
     with open("Users.txt", "w", encoding="utf-8") as f:
         for user in users:
             f.write(json.dumps(user) + "\n")
 
-# Secure_Access for adding a user / creating password.
+#ORGANIZATION: Secure_Access for adding a user / creating password.
 def AddNewUser(UserName:str,Password:str):
     users = LoadUsers()
     if any(u["username"] == UserName for u in users):
@@ -136,7 +136,7 @@ def ChangeUserDetails(UserName:str,Password:str,MaxAttempts:int,TimeoutTime:int)
     with open("Users.txt", "a", encoding="utf-8") as f:
         f.write(json.dumps(record) + "\n")
 
-#this is used by both a UI function (CreateAcct) and secure_access function (AddNewUser). 
+#ORGANIZATION: this is used by both a UI function (CreateAcct) and secure_access function (AddNewUser). 
 # unsure how to resolve this and where to place it.
 def LoadUsers():
     users = []
@@ -149,7 +149,7 @@ def LoadUsers():
                 users.append(rec)
     return users
 
-#secure_access function for checking user credentials.
+#ORGANIZATION: secure_access function for checking user credentials.
 def CheckUser(UserName:str,Password:str):
     users = LoadUsers()
     for user in users:
@@ -185,7 +185,7 @@ def CheckUser(UserName:str,Password:str):
     # username not found
     return "Invalid"
 
-# UI method for creating login screen. calls CreateAcct and LoginCheck
+#ORGANIZATION: UI method for creating login screen. calls CreateAcct and LoginCheck
 def LoadLogin():
     global UserName
     global Passwordbox
@@ -221,6 +221,7 @@ def LoadLogin():
 #this method call technically starts the app by opening login screen.
 LoadLogin()
 
+#ORGANIZATION: UI method with UI and controller and security logic methods inside.
 #Opens new window upon successful login
 def OpenNotesApp(AcctName:str, AcctPassword:str):
 
@@ -250,6 +251,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
         nonlocal sort 
         sort = sortby
     
+    #ORGANIZATION: this should probably be controller app logic but has UI code
     #creates new file buttons to open and updates for new/deleted ones
     def CheckFiles():
         nonlocal afterNotesApp
@@ -276,9 +278,11 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
         
         afterNotesApp= notesApp.after(1000, CheckFiles)
 
+    #ORGANIZATION: UI, secure_access, notes_access, and some controller logic.
     #function to create a new file
     ######neeed to add only one window open at a time for creating same for settings change
     def CreateFile():
+        #SECURITY: this input is note validated/sanitized. neither is file password.
         #popup to get name
         fileName = simpledialog.askstring("Input", "Enter your File name:")
         #check names not just spaces or empty
@@ -367,6 +371,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
     SortByRecent = tk.Button(notesButtonFrame,width=25, text = "Sort Recent",command=lambda: SetSort("Recent"))
     SortByRecent.pack(padx=2)
 
+    #ORGANIZATION: mostly UI stuff, but some things should be in the "save files" module that security_access and notes_access would use.
     def ChangeSettings():
         settings = tk.Tk()
         settings.title("Settings")
@@ -401,6 +406,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
 
         changeUserName = tk.Button(settingsFrame, width=35, text = "Change Username",command=lambda: ChangeUserName())
         changeUserName.pack(pady=2)
+        #ORGANIZATION: should be secure_access for changing the username.
         def ChangeUserName():
             newUserName = simpledialog.askstring("Change UserName", "Enter new Username:", parent=settings)
             if not newUserName:
@@ -420,6 +426,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
 
         changePassword = tk.Button(settingsFrame, width=35, text = "Change Password",command=lambda: ChangePassword())
         changePassword.pack(pady=2)
+        #ORGANIZATION: secure_access logic for changing password. this does not require you to provide previous password.
         def ChangePassword():
             newPassword = simpledialog.askstring("Change Password", "Enter new Password:", parent=settings,show="*")
             if not newPassword:
@@ -440,6 +447,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
     exitToLogin = tk.Button(notesButtonFrame,width=25, text = "Logout",command=lambda: ExitToLogin())
     exitToLogin.pack(pady=2)
 
+    #ORGANIZATION: UI method
     def ExitToLogin():
         nonlocal afterNotesApp
         if afterNotesApp:
@@ -475,6 +483,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
     #inital run of CheckFiles
     CheckFiles()
 
+#ORGANIZATION: UI method with notes_access logic and secure_access logic inside.
 def OpenNote(acctPath,fileName,acctPassword):
     #finds the path of the file by hte name of it
     path = os.path.join(acctPath, fileName)
@@ -494,13 +503,14 @@ def OpenNote(acctPath,fileName,acctPassword):
     
     ##needed for a potential error handling
     saveAfter = None
-    
+
+    #ORGANIZATION: secure_access function for saving encrypted files.
     def SaveEncryptedFile(data):
         encrypted = cipher.encrypt(data.encode())
         with open(path, "wb") as f:
             f.write(encrypted)
 
-        
+    #ORGANIZATION: secure_access function for loading encrypted files.
     def LoadEncryptedFile():
         if not os.path.exists(path):
             return 
