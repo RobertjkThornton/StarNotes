@@ -11,6 +11,7 @@ import time
 import cryptography
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
+from security_access import security_access
 
 os.makedirs("Accounts", exist_ok=True)
 accountsPath = os.path.join(os.getcwd(), "Accounts")
@@ -101,12 +102,6 @@ def CreateAcct():
     if canAdd:
         AddNewUser(newUser,newPass)
 
-#ORGANIZATION: secure_access function for saving user information.
-def SaveUsers(users):
-    with open("Users.txt", "w", encoding="utf-8") as f:
-        for user in users:
-            f.write(json.dumps(user) + "\n")
-
 #ORGANIZATION: Secure_Access for adding a user / creating password.
 def AddNewUser(UserName:str,Password:str):
     users = LoadUsers()
@@ -118,7 +113,7 @@ def AddNewUser(UserName:str,Password:str):
     hashed = bcrypt.hashpw(passBytes, bcrypt.gensalt())
     record = {"username":UserName, "hash":hashed.decode("utf-8"),"maxAttempts":3, "timeoutTime":30,"failedAttempts": 0,"lockoutUntil": 0}
     users.append(record)
-    SaveUsers(users)
+    security_access.SaveUsers(users)
 
 
 def ChangeUserDetails(UserName:str,Password:str,MaxAttempts:int,TimeoutTime:int):
@@ -159,7 +154,7 @@ def CheckUser(UserName:str,Password:str):
             if now >= user.get("lockoutUntil", 0) and user.get("failedAttempts", 0) >= user.get("maxAttempts", 3):
                 user["failedAttempts"] = 0
                 user["lockoutUntil"] = 0
-                SaveUsers(users)
+                security_access.SaveUsers(users)
 
             if now < user.get("lockoutUntil", 0):
                 remaining = int(user["lockoutUntil"] - now)
@@ -171,7 +166,7 @@ def CheckUser(UserName:str,Password:str):
                 # reset fail counter
                 user["failedAttempts"] = 0
                 user["lockoutUntil"] = 0
-                SaveUsers(users)
+                security_access.SaveUsers(users)
                 return "Valid"
             else:
                 # track failed attempt
@@ -179,7 +174,7 @@ def CheckUser(UserName:str,Password:str):
                 if user["failedAttempts"] >= user.get("maxAttempts", 3):
                     user["lockoutUntil"] = now + user.get("timeoutTime", 30)
                     messagebox.showerror("Error",f"Too many failed attempts. Locked for {user['timeoutTime']} seconds.")
-                SaveUsers(users)
+                security_access.SaveUsers(users)
                 return "Invalid"
 
     # username not found
@@ -392,7 +387,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
             newTimeout = simpledialog.askinteger("Change Timeout", "Enter new timeout time (in seconds):", parent=settings,minvalue=5, maxvalue=600)
             if newTimeout:
                 userTemp["timeoutTime"] = newTimeout
-                SaveUsers(users)
+                security_access.SaveUsers(users)
                 messagebox.showinfo("Success", f"Timeout updated to {newTimeout} seconds.", parent=settings)
 
         changeLoginTries = tk.Button(settingsFrame, width=35, text = "Change Max Login Tries Before Lockout",command=lambda: ChangeLoginAttempts())
@@ -401,7 +396,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
             newMaxAttempts = simpledialog.askinteger("Change Max Attempts", "Enter new Max login attempts:", parent=settings,minvalue=1, maxvalue=10)
             if newMaxAttempts:
                 userTemp["maxAttempts"] = newMaxAttempts
-                SaveUsers(users)
+                security_access.SaveUsers(users)
                 messagebox.showinfo("Success", f"Max Attempts updated to {newMaxAttempts}.", parent=settings)
 
         changeUserName = tk.Button(settingsFrame, width=35, text = "Change Username",command=lambda: ChangeUserName())
@@ -421,7 +416,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
                 os.rename(oldFolderNamePath, newFolderNamePath)
                 currentUser["username"] = newUserName
                 userTemp["username"] = newUserName
-                SaveUsers(users)
+                security_access.SaveUsers(users)
                 messagebox.showinfo("Success", f"Username changed to {newUserName}.", parent=settings)
 
         changePassword = tk.Button(settingsFrame, width=35, text = "Change Password",command=lambda: ChangePassword())
@@ -438,7 +433,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
                 return
             hashed = bcrypt.hashpw(newPassword.encode("utf-8"), bcrypt.gensalt())
             userTemp["hash"] = hashed.decode("utf-8")
-            SaveUsers(users)
+            security_access.SaveUsers(users)
             messagebox.showinfo("Success", "Password updated successfully.", parent=settings)
 
         exitButton = tk.Button(settingsFrame, width=25, text = "EXIT",command=lambda: settings.destroy())

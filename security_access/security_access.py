@@ -1,6 +1,7 @@
 #Created by William Starling (J00709906)
 #Handles Security Access such as Password Creation, Verification, and Encryption of documents.
 
+import json
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
@@ -44,3 +45,8 @@ def reverse_encryption(encrypted_value: str) -> str:
         return content
     except Exception as e:
         raise e
+    
+def SaveUsers(users):
+    with open("Users.txt", "w", encoding="utf-8") as f:
+        for user in users:
+            f.write(json.dumps(user) + "\n")
