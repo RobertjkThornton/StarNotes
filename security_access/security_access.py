@@ -5,6 +5,7 @@ import json
 import os
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
+import bcrypt
 
 '''
 Handles creating a password and storing it's hash value.
@@ -54,7 +55,7 @@ def save_users(users):
             
 #ORGANIZATION: this is used by both a UI function (CreateAcct) and secure_access function (AddNewUser). 
 # unsure how to resolve this and where to place it.
-def LoadUsers():
+def load_users():
     users = []
     if os.path.exists("Users.txt"):
         with open("Users.txt", "r", encoding="utf-8") as f:
@@ -64,3 +65,16 @@ def LoadUsers():
                 rec = json.loads(line)
                 users.append(rec)
     return users
+
+#ORGANIZATION: Secure_Access for adding a user / creating password.
+def add_new_user(UserName:str,Password:str):
+    users = load_users()
+    if any(u["username"] == UserName for u in users):
+        print("User already exists.")
+        return
+    
+    passBytes = Password.encode("utf-8")
+    hashed = bcrypt.hashpw(passBytes, bcrypt.gensalt())
+    record = {"username":UserName, "hash":hashed.decode("utf-8"),"maxAttempts":3, "timeoutTime":30,"failedAttempts": 0,"lockoutUntil": 0}
+    users.append(record)
+    save_users(users)

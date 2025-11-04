@@ -76,7 +76,7 @@ def CreateAcct():
     newUser:simpledialog
     newPass:simpledialog
     canAdd = False
-    users = security_access.LoadUsers()
+    users = security_access.load_users()
 
     choosingUser = True
     while choosingUser:
@@ -100,24 +100,11 @@ def CreateAcct():
             messagebox.showerror("Error", "Passwords Do Not Match", parent=notes)
             
     if canAdd:
-        AddNewUser(newUser,newPass)
+        security_access.add_new_user(newUser,newPass)
 
-#ORGANIZATION: Secure_Access for adding a user / creating password.
-def AddNewUser(UserName:str,Password:str):
-    users = security_access.LoadUsers()
-    if any(u["username"] == UserName for u in users):
-        print("User already exists.")
-        return
-    
-    passBytes = Password.encode("utf-8")
-    hashed = bcrypt.hashpw(passBytes, bcrypt.gensalt())
-    record = {"username":UserName, "hash":hashed.decode("utf-8"),"maxAttempts":3, "timeoutTime":30,"failedAttempts": 0,"lockoutUntil": 0}
-    users.append(record)
-    security_access.save_users(users)
-
-
+#ORGANIZATION: secure_access for updating information.
 def ChangeUserDetails(UserName:str,Password:str,MaxAttempts:int,TimeoutTime:int):
-    users = security_access.LoadUsers()
+    users = security_access.load_users()
     for user in users:
         if user["username"] == UserName:
                 passBytes = Password.encode("utf-8")
@@ -133,7 +120,7 @@ def ChangeUserDetails(UserName:str,Password:str,MaxAttempts:int,TimeoutTime:int)
 
 #ORGANIZATION: secure_access function for checking user credentials.
 def CheckUser(UserName:str,Password:str):
-    users = security_access.LoadUsers()
+    users = security_access.load_users()
     for user in users:
         if user["username"] == UserName:
             # Check if the account is locked
@@ -362,7 +349,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
         settingsFrame.pack(pady=2)
 
 
-        users = security_access.LoadUsers()
+        users = security_access.load_users()
         for user in users:
             if user["username"] == AcctName:
                 userTemp = user
