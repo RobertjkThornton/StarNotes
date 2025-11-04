@@ -2,6 +2,7 @@
 #Handles Security Access such as Password Creation, Verification, and Encryption of documents.
 
 import json
+import os
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
@@ -46,7 +47,20 @@ def reverse_encryption(encrypted_value: str) -> str:
     except Exception as e:
         raise e
     
-def SaveUsers(users):
+def save_users(users):
     with open("Users.txt", "w", encoding="utf-8") as f:
         for user in users:
             f.write(json.dumps(user) + "\n")
+            
+#ORGANIZATION: this is used by both a UI function (CreateAcct) and secure_access function (AddNewUser). 
+# unsure how to resolve this and where to place it.
+def LoadUsers():
+    users = []
+    if os.path.exists("Users.txt"):
+        with open("Users.txt", "r", encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                rec = json.loads(line)
+                users.append(rec)
+    return users

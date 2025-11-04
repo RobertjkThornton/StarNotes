@@ -71,12 +71,12 @@ def FolderKey(folder, password):
 
     return Fernet(folderKey)
 
-#ORGANIZATION: UI for creating a new account.
+#ORGANIZATION: UI for creating a new account. Or maybe controller logic.
 def CreateAcct():
     newUser:simpledialog
     newPass:simpledialog
     canAdd = False
-    users = LoadUsers()
+    users = security_access.LoadUsers()
 
     choosingUser = True
     while choosingUser:
@@ -104,7 +104,7 @@ def CreateAcct():
 
 #ORGANIZATION: Secure_Access for adding a user / creating password.
 def AddNewUser(UserName:str,Password:str):
-    users = LoadUsers()
+    users = security_access.LoadUsers()
     if any(u["username"] == UserName for u in users):
         print("User already exists.")
         return
@@ -113,11 +113,11 @@ def AddNewUser(UserName:str,Password:str):
     hashed = bcrypt.hashpw(passBytes, bcrypt.gensalt())
     record = {"username":UserName, "hash":hashed.decode("utf-8"),"maxAttempts":3, "timeoutTime":30,"failedAttempts": 0,"lockoutUntil": 0}
     users.append(record)
-    security_access.SaveUsers(users)
+    security_access.save_users(users)
 
 
 def ChangeUserDetails(UserName:str,Password:str,MaxAttempts:int,TimeoutTime:int):
-    users = LoadUsers()
+    users = security_access.LoadUsers()
     for user in users:
         if user["username"] == UserName:
                 passBytes = Password.encode("utf-8")
@@ -131,22 +131,9 @@ def ChangeUserDetails(UserName:str,Password:str,MaxAttempts:int,TimeoutTime:int)
     with open("Users.txt", "a", encoding="utf-8") as f:
         f.write(json.dumps(record) + "\n")
 
-#ORGANIZATION: this is used by both a UI function (CreateAcct) and secure_access function (AddNewUser). 
-# unsure how to resolve this and where to place it.
-def LoadUsers():
-    users = []
-    if os.path.exists("Users.txt"):
-        with open("Users.txt", "r", encoding="utf-8") as f:
-            for line in f:
-                if not line.strip():
-                    continue
-                rec = json.loads(line)
-                users.append(rec)
-    return users
-
 #ORGANIZATION: secure_access function for checking user credentials.
 def CheckUser(UserName:str,Password:str):
-    users = LoadUsers()
+    users = security_access.LoadUsers()
     for user in users:
         if user["username"] == UserName:
             # Check if the account is locked
@@ -154,7 +141,7 @@ def CheckUser(UserName:str,Password:str):
             if now >= user.get("lockoutUntil", 0) and user.get("failedAttempts", 0) >= user.get("maxAttempts", 3):
                 user["failedAttempts"] = 0
                 user["lockoutUntil"] = 0
-                security_access.SaveUsers(users)
+                security_access.save_users(users)
 
             if now < user.get("lockoutUntil", 0):
                 remaining = int(user["lockoutUntil"] - now)
@@ -166,7 +153,7 @@ def CheckUser(UserName:str,Password:str):
                 # reset fail counter
                 user["failedAttempts"] = 0
                 user["lockoutUntil"] = 0
-                security_access.SaveUsers(users)
+                security_access.save_users(users)
                 return "Valid"
             else:
                 # track failed attempt
@@ -174,7 +161,7 @@ def CheckUser(UserName:str,Password:str):
                 if user["failedAttempts"] >= user.get("maxAttempts", 3):
                     user["lockoutUntil"] = now + user.get("timeoutTime", 30)
                     messagebox.showerror("Error",f"Too many failed attempts. Locked for {user['timeoutTime']} seconds.")
-                security_access.SaveUsers(users)
+                security_access.save_users(users)
                 return "Invalid"
 
     # username not found
@@ -375,7 +362,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
         settingsFrame.pack(pady=2)
 
 
-        users = LoadUsers()
+        users = security_access.LoadUsers()
         for user in users:
             if user["username"] == AcctName:
                 userTemp = user
@@ -387,7 +374,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
             newTimeout = simpledialog.askinteger("Change Timeout", "Enter new timeout time (in seconds):", parent=settings,minvalue=5, maxvalue=600)
             if newTimeout:
                 userTemp["timeoutTime"] = newTimeout
-                security_access.SaveUsers(users)
+                security_access.save_users(users)
                 messagebox.showinfo("Success", f"Timeout updated to {newTimeout} seconds.", parent=settings)
 
         changeLoginTries = tk.Button(settingsFrame, width=35, text = "Change Max Login Tries Before Lockout",command=lambda: ChangeLoginAttempts())
@@ -396,7 +383,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
             newMaxAttempts = simpledialog.askinteger("Change Max Attempts", "Enter new Max login attempts:", parent=settings,minvalue=1, maxvalue=10)
             if newMaxAttempts:
                 userTemp["maxAttempts"] = newMaxAttempts
-                security_access.SaveUsers(users)
+                security_access.save_users(users)
                 messagebox.showinfo("Success", f"Max Attempts updated to {newMaxAttempts}.", parent=settings)
 
         changeUserName = tk.Button(settingsFrame, width=35, text = "Change Username",command=lambda: ChangeUserName())
@@ -416,7 +403,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
                 os.rename(oldFolderNamePath, newFolderNamePath)
                 currentUser["username"] = newUserName
                 userTemp["username"] = newUserName
-                security_access.SaveUsers(users)
+                security_access.save_users(users)
                 messagebox.showinfo("Success", f"Username changed to {newUserName}.", parent=settings)
 
         changePassword = tk.Button(settingsFrame, width=35, text = "Change Password",command=lambda: ChangePassword())
@@ -433,7 +420,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
                 return
             hashed = bcrypt.hashpw(newPassword.encode("utf-8"), bcrypt.gensalt())
             userTemp["hash"] = hashed.decode("utf-8")
-            security_access.SaveUsers(users)
+            security_access.save_users(users)
             messagebox.showinfo("Success", "Password updated successfully.", parent=settings)
 
         exitButton = tk.Button(settingsFrame, width=25, text = "EXIT",command=lambda: settings.destroy())
