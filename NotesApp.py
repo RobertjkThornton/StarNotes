@@ -102,22 +102,6 @@ def CreateAcct():
     if canAdd:
         security_access.add_new_user(newUser,newPass)
 
-#ORGANIZATION: secure_access for updating information.
-def ChangeUserDetails(UserName:str,Password:str,MaxAttempts:int,TimeoutTime:int):
-    users = security_access.load_users()
-    for user in users:
-        if user["username"] == UserName:
-                passBytes = Password.encode("utf-8")
-                user["hash"] = bcrypt.hashpw(passBytes, bcrypt.gensalt()).decode("utf-8")
-                user["maxAttempts"] = MaxAttempts
-                user["timeoutTime"] = TimeoutTime
-                break
-    passBytes = Password.encode("utf-8")
-    hashed = bcrypt.hashpw(passBytes, bcrypt.gensalt())
-    record = {"username":UserName, "hash":hashed.decode("utf-8"),"maxAttempts":MaxAttempts, "timeoutTime":TimeoutTime}
-    with open("Users.txt", "a", encoding="utf-8") as f:
-        f.write(json.dumps(record) + "\n")
-
 #ORGANIZATION: secure_access function for checking user credentials.
 def CheckUser(UserName:str,Password:str):
     users = security_access.load_users()
