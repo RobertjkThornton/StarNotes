@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 from security_access import security_access
 
 os.makedirs("Accounts", exist_ok=True)
-accountsPath = os.path.join(os.getcwd(), "Accounts")
+accounts_path = os.path.join(os.getcwd(), "Accounts")
 
 #Opens main window Sets window title and size
 notes = tk.Tk()
@@ -102,7 +102,7 @@ def CreateAcct():
     if canAdd:
         security_access.add_new_user(newUser,newPass)
 
-#ORGANIZATION: secure_access function for checking user credentials.
+#ORGANIZATION: UI function for checking user credentials.
 def check_user_ui(UserName:str,Password:str):
     checked_account, user = security_access.check_user(UserName, Password)
     now = time.time()
@@ -119,39 +119,6 @@ def check_user_ui(UserName:str,Password:str):
         return "Invalid"
     else:
         return "Invalid"
-        
-    for user in users:
-        if user["username"] == UserName:
-            # Check if the account is locked
-            now = time.time()
-            if now >= user.get("lockoutUntil", 0) and user.get("failedAttempts", 0) >= user.get("maxAttempts", 3):
-                user["failedAttempts"] = 0
-                user["lockoutUntil"] = 0
-                security_access.save_users(users)
-
-            if now < user.get("lockoutUntil", 0):
-                remaining = int(user["lockoutUntil"] - now)
-                messagebox.showerror("Error", f"Account locked. Try again in {remaining} seconds.")
-                return "LockedOut"
-
-            # Validate password
-            if bcrypt.checkpw(Password.encode("utf-8"), user["hash"].encode("utf-8")):
-                # reset fail counter
-                user["failedAttempts"] = 0
-                user["lockoutUntil"] = 0
-                security_access.save_users(users)
-                return "Valid"
-            else:
-                # track failed attempt
-                user["failedAttempts"] = user.get("failedAttempts", 0) + 1
-                if user["failedAttempts"] >= user.get("maxAttempts", 3):
-                    user["lockoutUntil"] = now + user.get("timeoutTime", 30)
-                    messagebox.showerror("Error",f"Too many failed attempts. Locked for {user['timeoutTime']} seconds.")
-                security_access.save_users(users)
-                return "Invalid"
-
-    # username not found
-    return "Invalid"
 
 #ORGANIZATION: UI method for creating login screen. calls CreateAcct and LoginCheck
 def LoadLogin():
@@ -194,9 +161,9 @@ LoadLogin()
 def OpenNotesApp(AcctName:str, AcctPassword:str):
 
     afterNotesApp = None 
-    currentUser = {"username": AcctName, "password": AcctPassword}
+    current_user = {"username": AcctName, "password": AcctPassword}
     def getAcctPath():
-        return os.path.join(accountsPath, currentUser["username"])
+        return os.path.join(accounts_path, current_user["username"])
     #create app window
     notesApp = tk.Toplevel(notes)
     notesApp.title("Notes")
@@ -204,7 +171,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
 
     bigFont = font.Font(family="Helvetica", size=25)
 
-    acctPath = os.path.join(os.getcwd(),accountsPath,AcctName)
+    acctPath = os.path.join(os.getcwd(),accounts_path,AcctName)
     os.makedirs(acctPath, exist_ok=True)
 
     def onNotesAppClose():
@@ -250,7 +217,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
     #function to create a new file
     ######neeed to add only one window open at a time for creating same for settings change
     def CreateFile():
-        #SECURITY: this input is note validated/sanitized. neither is file password.
+        #SECURITY: this input is not validated/sanitized. neither is file password.
         #popup to get name
         fileName = simpledialog.askstring("Input", "Enter your File name:")
         #check names not just spaces or empty
@@ -351,7 +318,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
         users = security_access.load_users()
         for user in users:
             if user["username"] == AcctName:
-                userTemp = user
+                user_temp = user
                 break
 
         changeTimeoutTime = tk.Button(settingsFrame, width=35, text = "Change Failed Login Timeout Time",command=lambda: ChangeTimeoutTimer())
@@ -359,7 +326,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
         def ChangeTimeoutTimer():
             newTimeout = simpledialog.askinteger("Change Timeout", "Enter new timeout time (in seconds):", parent=settings,minvalue=5, maxvalue=600)
             if newTimeout:
-                userTemp["timeoutTime"] = newTimeout
+                user_temp["timeoutTime"] = newTimeout
                 security_access.save_users(users)
                 messagebox.showinfo("Success", f"Timeout updated to {newTimeout} seconds.", parent=settings)
 
@@ -368,29 +335,24 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
         def ChangeLoginAttempts():
             newMaxAttempts = simpledialog.askinteger("Change Max Attempts", "Enter new Max login attempts:", parent=settings,minvalue=1, maxvalue=10)
             if newMaxAttempts:
-                userTemp["maxAttempts"] = newMaxAttempts
+                user_temp["maxAttempts"] = newMaxAttempts
                 security_access.save_users(users)
                 messagebox.showinfo("Success", f"Max Attempts updated to {newMaxAttempts}.", parent=settings)
 
-        changeUserName = tk.Button(settingsFrame, width=35, text = "Change Username",command=lambda: ChangeUserName())
+        changeUserName = tk.Button(settingsFrame, width=35, text = "Change Username",command=lambda: change_username_ui())
         changeUserName.pack(pady=2)
         #ORGANIZATION: should be secure_access for changing the username.
-        def ChangeUserName():
-            newUserName = simpledialog.askstring("Change UserName", "Enter new Username:", parent=settings)
-            if not newUserName:
+        def change_username_ui():
+            new_username = simpledialog.askstring("Change UserName", "Enter new Username:", parent=settings)
+            if not new_username:
                 messagebox.showerror("Error", "Username is Invalid.", parent=settings)
                 return
-            if newUserName:
-                if any(u["username"] == newUserName for u in users):
+            if new_username:
+                if any(u["username"] == new_username for u in users):
                     messagebox.showerror("Error", "Username is Invalid.", parent=settings)
                     return
-                oldFolderNamePath = os.path.join(accountsPath, userTemp["username"])
-                newFolderNamePath = os.path.join(accountsPath, newUserName)
-                os.rename(oldFolderNamePath, newFolderNamePath)
-                currentUser["username"] = newUserName
-                userTemp["username"] = newUserName
-                security_access.save_users(users)
-                messagebox.showinfo("Success", f"Username changed to {newUserName}.", parent=settings)
+                security_access.change_username(new_username, user_temp, current_user, accounts_path, users)
+                messagebox.showinfo("Success", f"Username changed to {new_username}.", parent=settings)
 
         changePassword = tk.Button(settingsFrame, width=35, text = "Change Password",command=lambda: ChangePassword())
         changePassword.pack(pady=2)
@@ -405,7 +367,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
                 messagebox.showerror("Error", "Passwords do not match.", parent=settings)
                 return
             hashed = bcrypt.hashpw(newPassword.encode("utf-8"), bcrypt.gensalt())
-            userTemp["hash"] = hashed.decode("utf-8")
+            user_temp["hash"] = hashed.decode("utf-8")
             security_access.save_users(users)
             messagebox.showinfo("Success", "Password updated successfully.", parent=settings)
 

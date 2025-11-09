@@ -112,3 +112,26 @@ def check_user(UserName:str,Password:str):
 
     # username not found
     return "Invalid", users
+
+def change_username(new_username: str, user_temp, current_user, accounts_path, users) -> bool:
+    oldFolderNamePath = os.path.join(accounts_path, user_temp["username"])
+    newFolderNamePath = os.path.join(accounts_path, new_username)
+    os.rename(oldFolderNamePath, newFolderNamePath)
+    current_user["username"] = new_username
+    user_temp["username"] = new_username
+    save_users(users)
+    return True
+
+
+#ORGANIZATION: secure_access function for loading encrypted files.
+def LoadEncryptedFile(path: str):
+    if not os.path.exists(path):
+        return 
+    with open(path, "rb") as f:
+        encrypted = f.read()
+    try:
+        decrypted = cipher.decrypt(encrypted)
+        return decrypted.decode()
+    except Exception:
+        messagebox.showerror("Error", "Incorrect file password")
+        return None
