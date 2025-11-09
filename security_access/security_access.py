@@ -1,12 +1,15 @@
 #Created by William Starling (J00709906)
 #Handles Security Access such as Password Creation, Verification, and Encryption of documents.
 
+import base64
 import json
 import os
 import time
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 import bcrypt
+from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 '''
 Handles creating a password and storing it's hash value.
@@ -129,6 +132,50 @@ def change_password(new_password: str, users, user_temp) -> bool:
     save_users(users)
     return True
 
+def FolderKey(folder, password):
+    keyFile = os.path.join(folder, ".key")
+
+    if not os.path.exists(keyFile):
+        folderKey = Fernet.generate_key()
+        salt = os.urandom(16)
+        kdf = Scrypt(salt=salt, length=32, n=2**14, r=8, p=1)
+        derived_key = base64.urlsafe_b64encode(kdf.derive(password.encode()))
+        fernet = Fernet(derived_key)
+        encryptedFolderKey = fernet.encrypt(folderKey)
+        with open(keyFile, "wb") as f:
+            f.write(salt + encryptedFolderKey)
+    else:
+        with open(keyFile, "rb") as f:
+            data = f.read()
+            salt = data[:16]
+            encryptedFolderKey = data[16:]
+        kdf = Scrypt(salt=salt, length=32, n=2**14, r=8, p=1)
+        derived_key = base64.urlsafe_b64encode(kdf.derive(password.encode()))
+        fernet = Fernet(derived_key)
+        folderKey = fernet.decrypt(encryptedFolderKey)
+
+    return Fernet(folderKey)
+
+def create_file(new_password, use_separate: bool, acct_path, acct_password, filepath):
+    cipher = FolderKey(acct_path, acct_password)
+    if use_separate:
+
+        # derive a Fernet key from password
+        salt = os.urandom(16)
+        kdf = Scrypt(salt=salt, length=32, n=2**14, r=8, p=1)
+        key = base64.urlsafe_b64encode(kdf.derive(new_password.encode()))
+        fernet = Fernet(key)
+
+        # store salt and flag in .filekey
+        with open(filepath + ".filekey", "wb") as kf:
+            kf.write(salt)
+        # encrypt blank file
+        encryptedBlank = fernet.encrypt(b"")
+    else:
+        # normal encryption with folder key
+        encryptedBlank = cipher.encrypt(b"")
+        
+    return encryptedBlank
 
 #ORGANIZATION: secure_access function for loading encrypted files.
 def LoadEncryptedFile(path: str):

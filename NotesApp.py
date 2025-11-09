@@ -230,43 +230,29 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
         #adds .txt as a requirment
         fileName = fileName + ".txt"
 
-        filePath = os.path.join(acctPath, fileName)
+        filepath = os.path.join(acctPath, fileName)
 
         #deosnt allow the creation of file of same name so it wont overwrite a file
-        if os.path.exists(filePath):
+        if os.path.exists(filepath):
             messagebox.showinfo("Error", "File Already Exists",parent=notesApp)
             return
-        else:
-            useSeparate = messagebox.askyesno("File Password", "Would you like to set a separate password for this file?")
+        
+        useSeparate = messagebox.askyesno("File Password", "Would you like to set a separate password for this file?")
 
-            cipher = FolderKey(acctPath, AcctPassword)
-            encryptedBlank = b""
+        new_password = ""
         if useSeparate:
-            filePass = simpledialog.askstring("Input", "Enter a file password:", show="*")
-            if filePass is None or filePass.strip() == "":
+            new_password = simpledialog.askstring("Input", "Enter a file password:", show="*")
+            if new_password is None or new_password.strip() == "":
                 messagebox.showinfo("Error", "File password cannot be blank.", parent=notesApp)
                 return
             conf = simpledialog.askstring("Input", "Confirm file password:", show="*")
-            if filePass != conf:
+            if new_password != conf:
                 messagebox.showinfo("Error", "Passwords do not match.", parent=notesApp)
                 return
 
-            # derive a Fernet key from password
-            salt = os.urandom(16)
-            kdf = Scrypt(salt=salt, length=32, n=2**14, r=8, p=1)
-            key = base64.urlsafe_b64encode(kdf.derive(filePass.encode()))
-            fernet = Fernet(key)
-
-            # store salt and flag in .filekey
-            with open(filePath + ".filekey", "wb") as kf:
-                kf.write(salt)
-            # encrypt blank file
-            encryptedBlank = fernet.encrypt(b"")
-        else:
-            # normal encryption with folder key
-            encryptedBlank = cipher.encrypt(b"")
+        encryptedBlank = security_access.create_file(new_password, useSeparate, acctPath, AcctPassword, filepath)
         
-        with open(filePath, "wb") as f:
+        with open(filepath, "wb") as f:
             f.write(encryptedBlank)
     
     #scroll control
