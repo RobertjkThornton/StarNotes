@@ -177,6 +177,19 @@ def create_file(new_password, use_separate: bool, acct_path, acct_password, file
         
     return encryptedBlank
 
+def load_file_encryption(file_key_path, account_path, account_password, file_password):
+    if os.path.exists(file_key_path):
+        salt = open(file_key_path, "rb").read()
+        if file_password is None:
+            return
+        kdf = Scrypt(salt=salt, length=32, n=2**14, r=8, p=1)
+        key = base64.urlsafe_b64encode(kdf.derive(file_password.encode()))
+        cipher = Fernet(key)
+    else:
+        cipher = FolderKey(account_path, account_password)
+        
+    return cipher
+
 #ORGANIZATION: secure_access function for loading encrypted files.
 def LoadEncryptedFile(path: str):
     if not os.path.exists(path):

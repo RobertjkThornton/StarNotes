@@ -213,10 +213,10 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
         
         afterNotesApp= notesApp.after(1000, CheckFiles)
 
-    #ORGANIZATION: UI, secure_access, notes_access, and some controller logic.
+    #ORGANIZATION: UI, notes_access, and some controller logic.
     #function to create a new file
     ######neeed to add only one window open at a time for creating same for settings change
-    def CreateFile():
+    def create_file():
         #SECURITY: this input is not validated/sanitized. neither is file password.
         #popup to get name
         fileName = simpledialog.askstring("Input", "Enter your File name:")
@@ -280,7 +280,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
     notesButtonFrame = tk.Frame(notesApp)
     notesButtonFrame.pack(pady=5)
 
-    creatNoteButton = tk.Button(notesButtonFrame,width=25, text = "Create File",command=lambda: CreateFile())
+    creatNoteButton = tk.Button(notesButtonFrame,width=25, text = "Create File",command=lambda: create_file())
     creatNoteButton.pack(pady=2)
 
     ##change settings button
@@ -399,22 +399,18 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
     CheckFiles()
 
 #ORGANIZATION: UI method with notes_access logic and secure_access logic inside.
-def OpenNote(acctPath,fileName,acctPassword):
+def OpenNote(account_path,fileName,account_password):
     #finds the path of the file by hte name of it
-    path = os.path.join(acctPath, fileName)
-    fileKeyPath = path + ".filekey"
+    path = os.path.join(account_path, fileName)
+    file_key_path = path + ".filekey"
     cipher = None
 
-    if os.path.exists(fileKeyPath):
-        salt = open(fileKeyPath, "rb").read()
-        filePass = simpledialog.askstring("Input", "Enter file password:", show="*")
-        if filePass is None:
-            return
-        kdf = Scrypt(salt=salt, length=32, n=2**14, r=8, p=1)
-        key = base64.urlsafe_b64encode(kdf.derive(filePass.encode()))
-        cipher = Fernet(key)
-    else:
-        cipher = FolderKey(acctPath, acctPassword)
+    file_password = None
+    if os.path.exists(file_key_path):
+        salt = open(file_key_path, "rb").read()
+        file_password = simpledialog.askstring("Input", "Enter file password:", show="*")
+        
+    cipher = security_access.load_file_encryption(file_key_path, account_path, account_password, file_password)
     
     ##needed for a potential error handling
     saveAfter = None
@@ -460,8 +456,8 @@ def OpenNote(acctPath,fileName,acctPassword):
         if saveAfter:
             note.after_cancel(saveAfter)
         os.remove(path)
-        if os.path.exists(fileKeyPath):
-            os.remove(fileKeyPath)
+        if os.path.exists(file_key_path):
+            os.remove(file_key_path)
         note.destroy()
 
     content = LoadEncryptedFile()
