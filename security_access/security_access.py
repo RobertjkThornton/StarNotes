@@ -122,6 +122,13 @@ def change_username(new_username: str, user_temp, current_user, accounts_path, u
     save_users(users)
     return True
 
+#ORGANIZATION: secure_access function for changing password. does not require the original password.
+def change_password(new_password: str, users, user_temp) -> bool:
+    hashed = bcrypt.hashpw(new_password.encode("utf-8"), bcrypt.gensalt())
+    user_temp["hash"] = hashed.decode("utf-8")
+    save_users(users)
+    return True
+
 
 #ORGANIZATION: secure_access function for loading encrypted files.
 def LoadEncryptedFile(path: str):

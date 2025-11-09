@@ -341,7 +341,7 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
 
         changeUserName = tk.Button(settingsFrame, width=35, text = "Change Username",command=lambda: change_username_ui())
         changeUserName.pack(pady=2)
-        #ORGANIZATION: should be secure_access for changing the username.
+        #ORGANIZATION: UI and controller logic for changing username.
         def change_username_ui():
             new_username = simpledialog.askstring("Change UserName", "Enter new Username:", parent=settings)
             if not new_username:
@@ -354,21 +354,20 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
                 security_access.change_username(new_username, user_temp, current_user, accounts_path, users)
                 messagebox.showinfo("Success", f"Username changed to {new_username}.", parent=settings)
 
-        changePassword = tk.Button(settingsFrame, width=35, text = "Change Password",command=lambda: ChangePassword())
+        changePassword = tk.Button(settingsFrame, width=35, text = "Change Password",command=lambda: change_password_ui())
         changePassword.pack(pady=2)
-        #ORGANIZATION: secure_access logic for changing password. this does not require you to provide previous password.
-        def ChangePassword():
-            newPassword = simpledialog.askstring("Change Password", "Enter new Password:", parent=settings,show="*")
-            if not newPassword:
+        
+        #ORGANIZATION: UI and controller logic for changing password.
+        def change_password_ui():
+            new_password = simpledialog.askstring("Change Password", "Enter new Password:", parent=settings,show="*")
+            if not new_password:
                 messagebox.showinfo("Error", "Password is Invalid.", parent=settings)
                 return
             confirmPassword = simpledialog.askstring("Confirm Password", "Confirm Password:", parent=settings,show="*")
-            if newPassword != confirmPassword:
+            if new_password != confirmPassword:
                 messagebox.showerror("Error", "Passwords do not match.", parent=settings)
                 return
-            hashed = bcrypt.hashpw(newPassword.encode("utf-8"), bcrypt.gensalt())
-            user_temp["hash"] = hashed.decode("utf-8")
-            security_access.save_users(users)
+            security_access.change_password(new_password, users, user_temp)
             messagebox.showinfo("Success", "Password updated successfully.", parent=settings)
 
         exitButton = tk.Button(settingsFrame, width=25, text = "EXIT",command=lambda: settings.destroy())
