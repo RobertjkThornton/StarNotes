@@ -3,6 +3,7 @@
 
 import json
 import os
+import time
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 import bcrypt
@@ -78,3 +79,36 @@ def add_new_user(UserName:str,Password:str):
     record = {"username":UserName, "hash":hashed.decode("utf-8"),"maxAttempts":3, "timeoutTime":30,"failedAttempts": 0,"lockoutUntil": 0}
     users.append(record)
     save_users(users)
+    
+    #ORGANIZATION: secure_access function for checking user credentials.
+def check_user(UserName:str,Password:str):
+    users = load_users()
+    for user in users:
+        if user["username"] == UserName:
+            # Check if the account is locked
+            now = time.time()
+            if now >= user.get("lockoutUntil", 0) and user.get("failedAttempts", 0) >= user.get("maxAttempts", 3):
+                user["failedAttempts"] = 0
+                user["lockoutUntil"] = 0
+                save_users(users)
+
+            if now < user.get("lockoutUntil", 0):
+                return "LockedOut", user
+
+            # Validate password
+            if bcrypt.checkpw(Password.encode("utf-8"), user["hash"].encode("utf-8")):
+                # reset fail counter
+                user["failedAttempts"] = 0
+                user["lockoutUntil"] = 0
+                save_users(users)
+                return "Valid", user
+            else:
+                # track failed attempt
+                user["failedAttempts"] = user.get("failedAttempts", 0) + 1
+                if user["failedAttempts"] >= user.get("maxAttempts", 3):
+                    user["lockoutUntil"] = now + user.get("timeoutTime", 30)
+                save_users(users)
+                return "Blocked", user
+
+    # username not found
+    return "Invalid", users

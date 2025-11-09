@@ -33,7 +33,7 @@ def OpenLogin():
 def LoginCheck():
     User = UserName.get()
     pwd = Passwordbox.get()  # store password before destroying window
-    checkedReturn = CheckUser(User, pwd)
+    checkedReturn = check_user_ui(User, pwd)
 
     UserName.delete(0, tk.END)
     Passwordbox.delete(0, tk.END)
@@ -103,8 +103,23 @@ def CreateAcct():
         security_access.add_new_user(newUser,newPass)
 
 #ORGANIZATION: secure_access function for checking user credentials.
-def CheckUser(UserName:str,Password:str):
-    users = security_access.load_users()
+def check_user_ui(UserName:str,Password:str):
+    checked_account, user = security_access.check_user(UserName, Password)
+    now = time.time()
+    if checked_account == "LockedOut":
+        remaining = int(user["lockoutUntil"] - now)
+        messagebox.showerror("Error", f"Account locked. Try again in {remaining} seconds.")
+        return "LockedOut"
+    elif checked_account == "Valid":
+        return "Valid"
+    elif checked_account == "Blocked":
+        if user["failedAttempts"] >= user.get("maxAttempts", 3):
+            user["lockoutUntil"] = now + user.get("timeoutTime", 30)
+            messagebox.showerror("Error",f"Too many failed attempts. Locked for {user['timeoutTime']} seconds.")
+        return "Invalid"
+    else:
+        return "Invalid"
+        
     for user in users:
         if user["username"] == UserName:
             # Check if the account is locked
