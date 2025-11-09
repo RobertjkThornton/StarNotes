@@ -3,7 +3,7 @@
 
 a = Analysis(
     ['..\\NotesApp.py'],
-    pathex=['../security_access'],
+    pathex=['..\\security_access'],
     binaries=[],
     datas=[],
     hiddenimports=[],

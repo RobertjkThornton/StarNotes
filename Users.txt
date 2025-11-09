@@ -1,1 +1,0 @@
-{"username": "admin", "hash": "$2b$12$Wv1PqxsIgK/Lkelhb4m1wuRMgMxca3j087.5Yks.akEvjA9DsneUy", "maxAttempts": 3, "timeoutTime": 30, "failedAttempts": 0, "lockoutUntil": 0}
