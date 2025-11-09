@@ -191,7 +191,7 @@ def load_file_encryption(file_key_path, account_path, account_password, file_pas
     return cipher
 
 #ORGANIZATION: secure_access function for loading encrypted files.
-def LoadEncryptedFile(path: str):
+def load_encrypted_file(path, cipher):
     if not os.path.exists(path):
         return 
     with open(path, "rb") as f:
@@ -200,5 +200,10 @@ def LoadEncryptedFile(path: str):
         decrypted = cipher.decrypt(encrypted)
         return decrypted.decode()
     except Exception:
-        messagebox.showerror("Error", "Incorrect file password")
         return None
+
+#ORGANIZATION: secure_access function for saving encrypted files.
+def save_encrypted_file(data, path, cipher):
+    encrypted = cipher.encrypt(data.encode())
+    with open(path, "wb") as f:
+        f.write(encrypted)

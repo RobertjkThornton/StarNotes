@@ -36,7 +36,7 @@ def LoginCheck():
     checkedReturn = check_user_ui(User, pwd)
 
     UserName.delete(0, tk.END)
-    Passwordbox.delete(0, tk.END)
+    Passwordbox.delete(0, tk.END)   
 
     if checkedReturn == "Valid":
         notes.withdraw()
@@ -415,29 +415,10 @@ def OpenNote(account_path,fileName,account_password):
     ##needed for a potential error handling
     saveAfter = None
 
-    #ORGANIZATION: secure_access function for saving encrypted files.
-    def SaveEncryptedFile(data):
-        encrypted = cipher.encrypt(data.encode())
-        with open(path, "wb") as f:
-            f.write(encrypted)
-
-    #ORGANIZATION: secure_access function for loading encrypted files.
-    def LoadEncryptedFile():
-        if not os.path.exists(path):
-            return 
-        with open(path, "rb") as f:
-            encrypted = f.read()
-        try:
-            decrypted = cipher.decrypt(encrypted)
-            return decrypted.decode()
-        except Exception:
-            messagebox.showerror("Error", "Incorrect file password")
-            return None
-
     #autosave of the file
     def save():
         nonlocal saveAfter
-        SaveEncryptedFile(textbox.get("1.0", tk.END)) 
+        security_access.save_encrypted_file(textbox.get("1.0", tk.END), path, cipher)
 
         #times it to save again after 1 second
         saveAfter = note.after(1000, save)
@@ -460,8 +441,9 @@ def OpenNote(account_path,fileName,account_password):
             os.remove(file_key_path)
         note.destroy()
 
-    content = LoadEncryptedFile()
+    content = security_access.load_encrypted_file(path, cipher)
     if content is None:
+        messagebox.showerror("Error", "Incorrect file password")
         return
         
     #create note window
