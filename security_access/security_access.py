@@ -189,21 +189,16 @@ def load_file_encryption(file_key_path, account_path, account_password, file_pas
         cipher = FolderKey(account_path, account_password)
         
     return cipher
-
-#ORGANIZATION: secure_access function for loading encrypted files.
-def load_encrypted_file(path, cipher):
-    if not os.path.exists(path):
-        return 
-    with open(path, "rb") as f:
-        encrypted = f.read()
+    
+    #ORGANIZATION: secure_access function for loading encrypted files.
+def load_encrypted_file(encryption, cipher):
     try:
-        decrypted = cipher.decrypt(encrypted)
+        decrypted = cipher.decrypt(encryption)
         return decrypted.decode()
     except Exception:
+        test = ("this is a test. If you see this when reviewing, let me know.")
         return None
-
-#ORGANIZATION: secure_access function for saving encrypted files.
-def save_encrypted_file(data, path, cipher):
+        
+def save_encrypted_file(data, cipher):
     encrypted = cipher.encrypt(data.encode())
-    with open(path, "wb") as f:
-        f.write(encrypted)
+    return encrypted

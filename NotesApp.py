@@ -252,6 +252,10 @@ def OpenNotesApp(AcctName:str, AcctPassword:str):
     notesButtonFrame = tk.Frame(notesApp)
     notesButtonFrame.pack(pady=5)
     tk.Button(notesButtonFrame, text="Create File", width=25, command=CreateFile).pack(pady=2)
+    
+    ##change settings button
+    ChangeUserSettingsButton = tk.Button(notesButtonFrame,width=25, text = "Change Settings",command=lambda: ChangeSettings())
+    ChangeUserSettingsButton.pack(pady=2)
 
     sortByAlpha = tk.Button(notesButtonFrame, text="Sort A-Z", width=25, command=lambda: SetSort("Alpha"))
     sortByAlpha.pack(pady=2)
