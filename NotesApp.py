@@ -7,8 +7,8 @@ import base64
 import time
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
-import security_access
-import notes_access
+from security_access import security_access
+from notes_access import notes_access
 
 class NoteGui:
     def __init__(self):
