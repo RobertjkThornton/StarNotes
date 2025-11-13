@@ -1,4 +1,3 @@
-
 import os
 class NotesAccess:
     def save_encrypted_file(path: str, encrypted_data: bytes):
@@ -15,18 +14,7 @@ class NotesAccess:
         with open(path, "rb") as f:
             return f.read()
 
-    # Update an existing encrypted note
-
-    def update_encrypted_file(path: str, new_encrypted_data: bytes):
-        # Overwrites an existing file with new encrypted content.
-        # If the file doesn't exist, it raises an error instead of creating a new one.
-        if not os.path.exists(path):
-            raise FileNotFoundError(f"Cannot update: file '{path}' does not exist.")
-        with open(path, "wb") as f:
-            f.write(new_encrypted_data)
-
     # Delete a note and its optional .filekey file
-
     def delete_note_file(path: str):
         # Deletes the note file at the given path
         if os.path.exists(path):
@@ -47,17 +35,3 @@ class NotesAccess:
             f for f in os.listdir(folder_path)
             if f.endswith(".txt") and not f.endswith(".filekey")
         ]
-
-    # View a specific note file
-
-    def view_note(path: str, cipher):
-        # Loads and decrypts a note using the provided Fernet cipher
-        if not os.path.exists(path):
-            raise FileNotFoundError(f"Note '{path}' not found.")
-        with open(path, "rb") as f:
-            encrypted_data = f.read()
-        try:
-            decrypted = cipher.decrypt(encrypted_data)
-            return decrypted.decode("utf-8")
-        except Exception as e:
-            raise ValueError(f"Decryption failed: {e}")
