@@ -35,8 +35,8 @@ class Security:
             print("User already exists.")
             return
         
-        passBytes = Password.encode("utf-8")
-        hashed = bcrypt.hashpw(passBytes, bcrypt.gensalt())
+        pass_bytes = Password.encode("utf-8")
+        hashed = bcrypt.hashpw(pass_bytes, bcrypt.gensalt())
         record = {"username":UserName, "hash":hashed.decode("utf-8"),"maxAttempts":3, "timeoutTime":30,"failedAttempts": 0,"lockoutUntil": 0}
         users.append(record)
         Security.save_users(users)
@@ -76,13 +76,13 @@ class Security:
         return "Invalid", users
     @staticmethod
     def change_username(new_username: str, user_temp, current_user, accounts_path, users):
-        oldFolderNamePath = os.path.join(accounts_path, user_temp["username"])
-        newFolderNamePath = os.path.join(accounts_path, new_username)
-        os.rename(oldFolderNamePath, newFolderNamePath)
+        old_folder_name_path = os.path.join(accounts_path, user_temp["username"])
+        new_folder_name_path = os.path.join(accounts_path, new_username)
+        os.rename(old_folder_name_path, new_folder_name_path)
         current_user["username"] = new_username
         user_temp["username"] = new_username
         Security.save_users(users)
-        return newFolderNamePath
+        return new_folder_name_path
 
     #ORGANIZATION: secure_access function for changing password. does not require the original password.
     @staticmethod
@@ -93,33 +93,33 @@ class Security:
         return True
     
     @staticmethod
-    def FolderKey(folder, password):
-        keyFile = os.path.join(folder, ".key")
+    def folder_key(folder, password):
+        key_file = os.path.join(folder, ".key")
 
-        if not os.path.exists(keyFile):
+        if not os.path.exists(key_file):
             folderKey = Fernet.generate_key()
             salt = os.urandom(16)
             kdf = Scrypt(salt=salt, length=32, n=2**14, r=8, p=1)
             derived_key = base64.urlsafe_b64encode(kdf.derive(password.encode()))
             fernet = Fernet(derived_key)
-            encryptedFolderKey = fernet.encrypt(folderKey)
-            with open(keyFile, "wb") as f:
-                f.write(salt + encryptedFolderKey)
+            encrypted_folder_key = fernet.encrypt(folderKey)
+            with open(key_file, "wb") as f:
+                f.write(salt + encrypted_folder_key)
         else:
-            with open(keyFile, "rb") as f:
+            with open(key_file, "rb") as f:
                 data = f.read()
                 salt = data[:16]
-                encryptedFolderKey = data[16:]
+                encrypted_folder_key = data[16:]
             kdf = Scrypt(salt=salt, length=32, n=2**14, r=8, p=1)
             derived_key = base64.urlsafe_b64encode(kdf.derive(password.encode()))
             fernet = Fernet(derived_key)
-            folderKey = fernet.decrypt(encryptedFolderKey)
+            folderKey = fernet.decrypt(encrypted_folder_key)
 
         return Fernet(folderKey)
     
     @staticmethod
     def create_file(new_password, use_separate: bool, acct_path, acct_password, filepath):
-        cipher = Security.FolderKey(acct_path, acct_password)
+        cipher = Security.folder_key(acct_path, acct_password)
         if use_separate:
 
             # derive a Fernet key from password
@@ -132,12 +132,12 @@ class Security:
             with open(filepath + ".filekey", "wb") as kf:
                 kf.write(salt)
             # encrypt blank file
-            encryptedBlank = fernet.encrypt(b"")
+            encrypted_blank = fernet.encrypt(b"")
         else:
             # normal encryption with folder key
-            encryptedBlank = cipher.encrypt(b"")
+            encrypted_blank = cipher.encrypt(b"")
             
-        return encryptedBlank
+        return encrypted_blank
 
     @staticmethod
     def load_file_encryption(file_key_path, account_path, account_password, file_password):
@@ -149,7 +149,7 @@ class Security:
             key = base64.urlsafe_b64encode(kdf.derive(file_password.encode()))
             cipher = Fernet(key)
         else:
-            cipher = Security.FolderKey(account_path, account_password)
+            cipher = Security.folder_key(account_path, account_password)
             
         return cipher
         
