@@ -21,10 +21,10 @@ class NoteGui:
             self.notes.title("Encrypted Notes Login")
             self.notes.geometry("1000x600")
 
-            self.UserName = None
-            self.Passwordbox = None
+            self.user_name = None
+            self.password_box = None
 
-            self.LoadLogin()
+            self.load_login()
 
             self.notes.mainloop()
     
@@ -34,58 +34,58 @@ class NoteGui:
     # --------------------------------------------------------
 
     #checks users login information
-    def LoginCheck(self):
-        User = UserName.get()
-        pwd = Passwordbox.get()  # store password before destroying window
-        checkedReturn = self.check_user_ui(User, pwd)
+    def login_check(self):
+        user = user_name.get()
+        pwd = password_box.get()  # store password before destroying window
+        checked_return = self.check_user_ui(user, pwd)
 
-        UserName.delete(0, tk.END)
-        Passwordbox.delete(0, tk.END)   
+        user_name.delete(0, tk.END)
+        password_box.delete(0, tk.END)   
 
         #if valid user and pass, open the account
-        if checkedReturn == "Valid":
+        if checked_return == "Valid":
             self.notes.withdraw()
-            self.OpenNotesApp(User, pwd)
-        elif checkedReturn == "Invalid":
+            self.open_notes_app(user, pwd)
+        elif checked_return == "Invalid":
             messagebox.showerror("Error", "Invalid Username Or Password", parent=self.notes)
 
     #UI for creating a new account.
-    def CreateAcct(self):
-        newUser:simpledialog
-        newPass:simpledialog
-        canAdd = False
+    def create_acct(self):
+        new_user:simpledialog
+        new_pass:simpledialog
+        can_add = False
         users = security_access.Security.load_users()
 
         #loop so it keeps popping up until you close it or put in a valid name
-        choosingUser = True
-        while choosingUser:
-            newUser = simpledialog.askstring("Input", "Enter New Account Name:", parent=self.notes)
-            if newUser not in users:
+        choosing_user = True
+        while choosing_user:
+            new_user = simpledialog.askstring("Input", "Enter New Account Name:", parent=self.notes)
+            if new_user not in users:
                 break
             else:
                 messagebox.showerror("Error", "Invalid Username", parent=self.notes)
 
         #loop so it keeps popping up until you close it or put in a valid password
-        chooingPassword = True
-        while chooingPassword:
-            newPass = simpledialog.askstring("Input", "Enter A Password:", parent=self.notes)
-            if newPass is None:
+        chooing_password = True
+        while chooing_password:
+            new_pass = simpledialog.askstring("Input", "Enter A Password:", parent=self.notes)
+            if new_pass is None:
                 break
 
             #check password is same in verify box        
-            confPass = simpledialog.askstring("Input", "Confirm Password:", parent=self.notes)
-            if newPass == confPass:
-                canAdd = True
+            conf_pass = simpledialog.askstring("Input", "Confirm Password:", parent=self.notes)
+            if new_pass == conf_pass:
+                can_add = True
                 break
             else:   
                 messagebox.showerror("Error", "Passwords Do Not Match", parent=self.notes)
                 
-        if canAdd:
-            security_access.Security.add_new_user(newUser,newPass)
+        if can_add:
+            security_access.Security.add_new_user(new_user,new_pass)
 
     #UI function for checking user credentials.
-    def check_user_ui(self,UserName:str,Password:str):
-        checked_account, user = security_access.Security.check_user(UserName, Password)
+    def check_user_ui(self, user_name:str, password:str):
+        checked_account, user = security_access.Security.check_user(user_name, password)
         now = time.time()
         #check if user can attempt login
         if checked_account == "LockedOut":
@@ -104,200 +104,200 @@ class NoteGui:
             return "Invalid"
 
     #loads the login screen after logout
-    def LoadLogin(self):
-        global UserName, Passwordbox
+    def load_login(self):
+        global user_name, password_box
 
-        loginNameFrame = tk.Frame(self.notes)
-        loginNameFrame.pack(pady=20)
+        login_name_frame = tk.Frame(self.notes)
+        login_name_frame.pack(pady=20)
 
-        tk.Label(loginNameFrame, text="Username", width=15).pack(side=tk.LEFT, padx=5)
-        UserName = tk.Entry(loginNameFrame, width=30)
-        UserName.pack(side=tk.LEFT, padx=5)
+        tk.Label(login_name_frame, text="Username", width=15).pack(side=tk.LEFT, padx=5)
+        user_name = tk.Entry(login_name_frame, width=30)
+        user_name.pack(side=tk.LEFT, padx=5)
 
-        loginPassFrame = tk.Frame(self.notes)
-        loginPassFrame.pack(pady=10)
+        login_pass_frame = tk.Frame(self.notes)
+        login_pass_frame.pack(pady=10)
 
-        tk.Label(loginPassFrame, text="Password", width=15).pack(side=tk.LEFT, padx=5)
-        Passwordbox = tk.Entry(loginPassFrame, width=30, show="*")
-        Passwordbox.pack(side=tk.LEFT, padx=5)
+        tk.Label(login_pass_frame, text="Password", width=15).pack(side=tk.LEFT, padx=5)
+        password_box = tk.Entry(login_pass_frame, width=30, show="*")
+        password_box.pack(side=tk.LEFT, padx=5)
 
-        tk.Button(self.notes, text="Login", width=15, command=self.LoginCheck).pack(pady=20)
-        tk.Button(self.notes, text="Create New Account", width=15, command=self.CreateAcct).pack(pady=20)
+        tk.Button(self.notes, text="Login", width=15, command=self.login_check).pack(pady=20)
+        tk.Button(self.notes, text="Create New Account", width=15, command=self.create_acct).pack(pady=20)
 
     #Opens new window upon successful login
-    def OpenNotesApp(self,AcctName:str, AcctPassword:str):
+    def open_notes_app(self, acct_name:str, acct_password:str):
 
         #dont touch stops an error
-        afterNotesApp = None 
+        after_notes_app = None 
 
 
-        current_user = {"username": AcctName, "password": AcctPassword}
+        current_user = {"username": acct_name, "password": acct_password}
         
         #create app window
-        notesApp = tk.Toplevel(self.notes)
-        notesApp.title("Notes")
-        notesApp.geometry("1000x600")
+        notes_app = tk.Toplevel(self.notes)
+        notes_app.title("Notes")
+        notes_app.geometry("1000x600")
 
-        bigFont = font.Font(family="Helvetica", size=25)
+        big_font = font.Font(family="Helvetica", size=25)
 
-        acctPath = os.path.join(os.getcwd(),self.accounts_path,AcctName)
-        os.makedirs(acctPath, exist_ok=True)
+        acct_path = os.path.join(os.getcwd(),self.accounts_path,acct_name)
+        os.makedirs(acct_path, exist_ok=True)
 
         #what to do if you close the first app
-        def onNotesAppClose():
-            notesApp.destroy()
+        def on_notes_app_close():
+            notes_app.destroy()
             self.notes.destroy()
 
-        notesApp.protocol("WM_DELETE_WINDOW", onNotesAppClose)
+        notes_app.protocol("WM_DELETE_WINDOW", on_notes_app_close)
 
         #default sort is aphabetical
         sort = "Alpha"
 
 
-        def SetSort(by):
+        def set_sort(by):
             nonlocal sort
             sort = by
 
-        def CheckFiles():
-            nonlocal afterNotesApp
-            afterNotesApp = None
+        def check_files():
+            nonlocal after_notes_app
+            after_notes_app = None
 
             #remove old file buttons
-            for widget in scrollableFrame.winfo_children():
+            for widget in scrollable_frame.winfo_children():
                 widget.destroy()
 
             #all the notes in a dir
-            note_files = notes_access.NotesAccess.list_notes(acctPath)
+            note_files = notes_access.NotesAccess.list_notes(acct_path)
 
             #how to sort
             if sort == "Alpha":
                 note_files.sort()
             elif sort == "Recent":
-                note_files.sort(key=lambda f: os.path.getmtime(os.path.join(acctPath, f)), reverse=True)
+                note_files.sort(key=lambda f: os.path.getmtime(os.path.join(acct_path, f)), reverse=True)
 
             #makes each file button
             for file in note_files:
                 tk.Button(
-                    scrollableFrame,
+                    scrollable_frame,
                     text=file[:-4],
-                    font=bigFont,
+                    font=big_font,
                     width=20,
                     height=2,
-                    command=lambda f=file: self.OpenNote(acctPath, f, AcctPassword),
+                    command=lambda f=file: self.open_note(acct_path, f, acct_password),
                 ).pack(side=tk.TOP, pady=2)
 
             #used to stop an error
             #also restartes the check process every second
-            afterNotesApp = notesApp.after(1000, CheckFiles)
+            after_notes_app = notes_app.after(1000, check_files)
 
-        def CreateFile():
+        def create_file():
             #name of file
-            fileName = simpledialog.askstring("Input", "Enter file name:", parent=notesApp)
-            if not fileName or fileName.strip() == "":
-                messagebox.showinfo("Error", "Invalid file name", parent=notesApp)
+            file_name = simpledialog.askstring("Input", "Enter file name:", parent=notes_app)
+            if not file_name or file_name.strip() == "":
+                messagebox.showinfo("Error", "Invalid file name", parent=notes_app)
                 return
 
             #path of file
-            filepath = os.path.join(acctPath, fileName + ".txt")
+            filepath = os.path.join(acct_path, file_name + ".txt")
             if os.path.exists(filepath):
-                messagebox.showinfo("Error", "File Already Exists", parent=notesApp)
+                messagebox.showinfo("Error", "File Already Exists", parent=notes_app)
                 return
             
             #does it use its own password
-            useSeparate = messagebox.askyesno("File Password", "Would you like to set a separate password for this file?")
+            use_separate = messagebox.askyesno("File Password", "Would you like to set a separate password for this file?")
 
             #creates new password if use Seperate is yes
             new_password = ""
-            if useSeparate:
+            if use_separate:
                 new_password = simpledialog.askstring("Input", "Enter a file password:", show="*")
                 if new_password is None or new_password.strip() == "":
-                    messagebox.showinfo("Error", "File password cannot be blank.", parent=notesApp)
+                    messagebox.showinfo("Error", "File password cannot be blank.", parent=notes_app)
                     return
                 conf = simpledialog.askstring("Input", "Confirm file password:", show="*")
                 if new_password != conf:
-                    messagebox.showinfo("Error", "Passwords do not match.", parent=notesApp)
+                    messagebox.showinfo("Error", "Passwords do not match.", parent=notes_app)
                     return
 
             #encrypted blank for a file thats empty
-            encryptedBlank = security_access.Security.create_file(new_password, useSeparate, acctPath, AcctPassword, filepath)
+            encrypted_blank = security_access.Security.create_file(new_password, use_separate, acct_path, acct_password, filepath)
 
-            notes_access.NotesAccess.save_encrypted_file(filepath, encryptedBlank)
+            notes_access.NotesAccess.save_encrypted_file(filepath, encrypted_blank)
         
         #scroll control
-        def OnScroll(event):
-            if scrollableFrame.winfo_reqheight() > canvas.winfo_height(): #only scrolls if the amount is bigger than window height
+        def on_scroll(event):
+            if scrollable_frame.winfo_reqheight() > canvas.winfo_height(): #only scrolls if the amount is bigger than window height
                 if event.num == 4 or event.delta > 0:
                     canvas.yview_scroll(-1, "units")
                 elif event.num == 5 or event.delta < 0:
                     canvas.yview_scroll(1, "units")
         
         #the clickable scroll bar
-        def OnFrameConfigure(event):
+        def on_frame_configure(event):
             canvas.configure(scrollregion=canvas.bbox("all"))
 
         #sets mouse wheel to scroll if on within anywhere on the window
-        def BindMousewheel(event):
-            canvas.bind_all("<MouseWheel>", OnScroll)
+        def bind_mousewheel(event):
+            canvas.bind_all("<MouseWheel>", on_scroll)
 
         #undoes the mouse bind
-        def UnbindMousewheel(event):
+        def unbind_mousewheel(event):
             canvas.unbind_all("<MouseWheel>")
         
 
         ##new notes button
-        notesButtonFrame = tk.Frame(notesApp)
-        notesButtonFrame.pack(pady=5)
-        tk.Button(notesButtonFrame, text="Create File", width=25, command=CreateFile).pack(pady=2)
+        notes_button_frame = tk.Frame(notes_app)
+        notes_button_frame.pack(pady=5)
+        tk.Button(notes_button_frame, text="Create File", width=25, command=create_file).pack(pady=2)
         
         ##change settings button
-        ChangeUserSettingsButton = tk.Button(notesButtonFrame,width=25, text = "Change Settings",command=lambda: ChangeSettings(self))
-        ChangeUserSettingsButton.pack(pady=2)
+        change_user_settings_button = tk.Button(notes_button_frame,width=25, text = "Change Settings",command=lambda: change_settings(self))
+        change_user_settings_button.pack(pady=2)
 
-        sortByAlpha = tk.Button(notesButtonFrame, text="Sort A-Z", width=25, command=lambda: SetSort("Alpha"))
-        sortByAlpha.pack(pady=2)
-        SortByRecent = tk.Button(notesButtonFrame,width=25, text = "Sort Recent",command=lambda: SetSort("Recent"))
-        SortByRecent.pack(padx=2)
+        sort_by_alpha = tk.Button(notes_button_frame, text="Sort A-Z", width=25, command=lambda: set_sort("Alpha"))
+        sort_by_alpha.pack(pady=2)
+        sort_by_recent = tk.Button(notes_button_frame,width=25, text = "Sort Recent",command=lambda: set_sort("Recent"))
+        sort_by_recent.pack(padx=2)
 
         #used to change user settings
-        def ChangeSettings(self):
+        def change_settings(self):
             settings = tk.Tk()
             settings.title("Settings")
             settings.geometry("800x500")
-            settingsFrame = tk.Frame(settings)
-            settingsFrame.pack(pady=2)
+            settings_frame = tk.Frame(settings)
+            settings_frame.pack(pady=2)
 
             #find the user so settings can be changed on the json
             users = security_access.Security.load_users()
             for user in users:
-                if user["username"] == AcctName:
+                if user["username"] == acct_name:
                     user_temp = user
                     break
             
             #change time some ones locked out after reaching max attempts
             #must be atleast 5 seconds at most 600 seconds
-            changeTimeoutTime = tk.Button(settingsFrame, width=35, text = "Change Failed Login Timeout Time",command=lambda: ChangeTimeoutTimer())
-            changeTimeoutTime.pack(pady=2)
-            def ChangeTimeoutTimer():
-                newTimeout = simpledialog.askinteger("Change Timeout", "Enter new timeout time (in seconds):", parent=settings,minvalue=5, maxvalue=600)
-                if newTimeout:
-                    user_temp["timeoutTime"] = newTimeout
+            change_timeout_time = tk.Button(settings_frame, width=35, text = "Change Failed Login Timeout Time",command=lambda: change_timeout_timer())
+            change_timeout_time.pack(pady=2)
+            def change_timeout_timer():
+                new_timeout = simpledialog.askinteger("Change Timeout", "Enter new timeout time (in seconds):", parent=settings,minvalue=5, maxvalue=600)
+                if new_timeout:
+                    user_temp["timeoutTime"] = new_timeout
                     security_access.Security.save_users(users)
-                    messagebox.showinfo("Success", f"Timeout updated to {newTimeout} seconds.", parent=settings)
+                    messagebox.showinfo("Success", f"Timeout updated to {new_timeout} seconds.", parent=settings)
 
             #change max amount of login attempts
             #must be atleast 1 at most 10
-            changeLoginTries = tk.Button(settingsFrame, width=35, text = "Change Max Login Tries Before Lockout",command=lambda: ChangeLoginAttempts())
-            changeLoginTries.pack(pady=2)
-            def ChangeLoginAttempts():
-                newMaxAttempts = simpledialog.askinteger("Change Max Attempts", "Enter new Max login attempts:", parent=settings,minvalue=1, maxvalue=10)
-                if newMaxAttempts:
-                    user_temp["maxAttempts"] = newMaxAttempts
+            change_login_tries = tk.Button(settings_frame, width=35, text = "Change Max Login Tries Before Lockout",command=lambda: change_login_attempts())
+            change_login_tries.pack(pady=2)
+            def change_login_attempts():
+                new_max_attempts = simpledialog.askinteger("Change Max Attempts", "Enter new Max login attempts:", parent=settings,minvalue=1, maxvalue=10)
+                if new_max_attempts:
+                    user_temp["maxAttempts"] = new_max_attempts
                     security_access.Security.save_users(users)
-                    messagebox.showinfo("Success", f"Max Attempts updated to {newMaxAttempts}.", parent=settings)
+                    messagebox.showinfo("Success", f"Max Attempts updated to {new_max_attempts}.", parent=settings)
 
             #changeUserName
-            changeUserName = tk.Button(settingsFrame, width=35, text = "Change Username",command=lambda: change_username_ui())
-            changeUserName.pack(pady=2)
+            change_user_name = tk.Button(settings_frame, width=35, text = "Change Username",command=lambda: change_username_ui())
+            change_user_name.pack(pady=2)
             def change_username_ui():
                 new_username = simpledialog.askstring("Change UserName", "Enter new Username:", parent=settings)
                 #if blank or already taken throw invalid
@@ -309,71 +309,71 @@ class NoteGui:
                         messagebox.showerror("Error", "Username is Invalid.", parent=settings)
                         return
                     #else actually change it
-                    nonlocal acctPath
-                    acctPath = security_access.Security.change_username(new_username, user_temp, current_user, self.accounts_path, users)
+                    nonlocal acct_path
+                    acct_path = security_access.Security.change_username(new_username, user_temp, current_user, self.accounts_path, users)
                     messagebox.showinfo("Success", f"Username changed to {new_username}.", parent=settings)
                     
             #change password
-            changePassword = tk.Button(settingsFrame, width=35, text = "Change Password",command=lambda: change_password_ui())
-            changePassword.pack(pady=2)
+            change_password = tk.Button(settings_frame, width=35, text = "Change Password",command=lambda: change_password_ui())
+            change_password.pack(pady=2)
             def change_password_ui():
                 new_password = simpledialog.askstring("Change Password", "Enter new Password:", parent=settings,show="*")
                 if not new_password:
                     messagebox.showinfo("Error", "Password is Invalid.", parent=settings)
                     return
-                confirmPassword = simpledialog.askstring("Confirm Password", "Confirm Password:", parent=settings,show="*")
-                if new_password != confirmPassword:
+                confirm_password = simpledialog.askstring("Confirm Password", "Confirm Password:", parent=settings,show="*")
+                if new_password != confirm_password:
                     messagebox.showerror("Error", "Passwords do not match.", parent=settings)
                     return
                 security_access.Security.change_password(new_password, users, user_temp)
                 messagebox.showinfo("Success", "Password updated successfully.", parent=settings)
 
             #exit settings menu button same as closing window
-            exitButton = tk.Button(settingsFrame, width=25, text = "EXIT",command=lambda: settings.destroy())
-            exitButton.pack(pady=2)
+            exit_button = tk.Button(settings_frame, width=25, text = "EXIT",command=lambda: settings.destroy())
+            exit_button.pack(pady=2)
 
         #logs user out
-        exitToLogin = tk.Button(notesButtonFrame,width=25, text = "Logout",command=lambda: ExitToLogin(self))
-        exitToLogin.pack(pady=2)
-        def ExitToLogin(self):
-            nonlocal afterNotesApp
-            if afterNotesApp:
-                notesApp.after_cancel(afterNotesApp)
-                afterNotesApp = None
-            notesApp.destroy()
+        exit_to_login = tk.Button(notes_button_frame,width=25, text = "Logout",command=lambda: Exit_to_login(self))
+        exit_to_login.pack(pady=2)
+        def Exit_to_login(self):
+            nonlocal after_notes_app
+            if after_notes_app:
+                notes_app.after_cancel(after_notes_app)
+                after_notes_app = None
+            notes_app.destroy()
             
             self.notes.deiconify()
 
         #ui stuff for looks
-        separatorLine = tk.Frame(notesApp, height=2, bd=1, relief="sunken")
-        separatorLine.pack(fill="x", padx=5, pady=5)
+        separator_line = tk.Frame(notes_app, height=2, bd=1, relief="sunken")
+        separator_line.pack(fill="x", padx=5, pady=5)
 
         #ui stuff for the notes frame
-        notesFrame = tk.Frame(notesApp)
-        notesFrame.pack(fill="both", expand=True)
+        notes_frame = tk.Frame(notes_app)
+        notes_frame.pack(fill="both", expand=True)
 
-        canvas = tk.Canvas(notesFrame)
-        scrollbar = tk.Scrollbar(notesFrame, orient="vertical", command=canvas.yview)
+        canvas = tk.Canvas(notes_frame)
+        scrollbar = tk.Scrollbar(notes_frame, orient="vertical", command=canvas.yview)
         canvas.configure(yscrollcommand=scrollbar.set)
         canvas.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
 
         #allows notes to be scrollable
-        scrollableFrame = tk.Frame(canvas)
-        canvas.create_window((0, 0), window=scrollableFrame, anchor="nw")
+        scrollable_frame = tk.Frame(canvas)
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
 
-        def OnFrameConfigure(event):
+        def on_frame_configure(event):
             canvas.configure(scrollregion=canvas.bbox("all"))
 
-        scrollableFrame.bind("<Configure>", OnFrameConfigure)
+        scrollable_frame.bind("<Configure>", on_frame_configure)
 
-        canvas.bind("<Enter>", BindMousewheel)
-        canvas.bind("<Leave>", UnbindMousewheel)
+        canvas.bind("<Enter>", bind_mousewheel)
+        canvas.bind("<Leave>", unbind_mousewheel)
 
-        CheckFiles()
+        check_files()
 
     #Used to open an actual note
-    def OpenNote(self,account_path,fileName,account_password):
+    def open_note(self,account_path,fileName,account_password):
         #finds the path of the file by hte name of it
         path = os.path.join(account_path, fileName)
         file_key_path = path + ".filekey"
@@ -387,15 +387,15 @@ class NoteGui:
         cipher = security_access.Security.load_file_encryption(file_key_path, account_path, account_password, file_password)
         
         #needed for a potential error handling dont touch
-        saveAfter = None
+        save_after = None
 
         #saves files data
-        def SaveEncryptedFile(data):
+        def save_encrypted_file(data):
             encrypted = security_access.Security.save_encrypted_file(data, cipher)
             notes_access.NotesAccess.save_encrypted_file(path, encrypted)
 
         #load file if it has a password
-        def LoadEncryptedFile():
+        def load_encrypted_file():
             encrypted = notes_access.NotesAccess.load_encrypted_file(path)
             if not encrypted:
                 return None
@@ -407,12 +407,12 @@ class NoteGui:
                 return None
 
         #deletes a file and closes the window for it
-        def DeleteFile():
+        def delete_file():
             notes_access.NotesAccess.delete_note_file(path)
             note.destroy()
 
         #used if file is password protected
-        content = LoadEncryptedFile()
+        content = load_encrypted_file()
         if content is None:
             messagebox.showerror("Error", "Incorrect file password")
             return
@@ -422,31 +422,31 @@ class NoteGui:
         note.title(fileName[:-4])
         note.geometry("1000x600")
 
-        notesFrame = tk.Frame(note)
-        notesFrame.pack()
+        notes_frame = tk.Frame(note)
+        notes_frame.pack()
 
         textbox = tk.Text(note, wrap="word")
         textbox.pack(fill="both", expand=True)
         textbox.insert("1.0", content)
 
         #button for deleting file
-        tk.Button(notesFrame, text="Delete File", command=DeleteFile).pack(pady=2)
+        tk.Button(notes_frame, text="Delete File", command=delete_file).pack(pady=2)
 
         #save feature automatically done
         def save():
-            nonlocal saveAfter
-            SaveEncryptedFile(textbox.get("1.0", tk.END))
-            saveAfter = note.after(1000, save)
+            nonlocal save_after
+            save_encrypted_file(textbox.get("1.0", tk.END))
+            save_after = note.after(1000, save)
 
         #what to do when the windows closed
-        def OnClose():
-            nonlocal saveAfter
-            if saveAfter:
-                note.after_cancel(saveAfter)
-                saveAfter = None
+        def on_close():
+            nonlocal save_after
+            if save_after:
+                note.after_cancel(save_after)
+                save_after = None
             note.destroy()
 
-        note.protocol("WM_DELETE_WINDOW", OnClose)
+        note.protocol("WM_DELETE_WINDOW", on_close)
         save()
 
 
