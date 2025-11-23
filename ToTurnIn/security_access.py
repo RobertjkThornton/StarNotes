@@ -1,0 +1,198 @@
+import base64
+import json
+import os
+import time
+import bcrypt
+from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
+
+class Security:
+    @staticmethod
+    def save_users(users):
+        with open("Users.txt", "w", encoding="utf-8") as f:
+            for user in users:
+                f.write(json.dumps(user) + "\n")
+    @staticmethod
+    def hash_username(username: str) -> str:
+
+        FIXED_SALT = b"AppleString12345"
+        salt=FIXED_SALT
+
+
+        kdf = Scrypt(
+            salt=salt,length=32,n=2**14,r=8,p=1)
+
+        #Key based on username
+        derived = kdf.derive(username.encode("utf-8"))
+
+        folder = base64.urlsafe_b64encode(derived).decode("utf-8")
+
+        # Optional: shorten folder name
+        return folder[:16]           
+
+    @staticmethod
+    def load_users():
+        users = []
+        if os.path.exists("Users.txt"):
+            with open("Users.txt", "r", encoding="utf-8") as f:
+                for line in f:
+                    if not line.strip():
+                        continue
+                    rec = json.loads(line)
+                    users.append(rec)
+        return users
+
+    #ORGANIZATION: Secure_Access for adding a user / creating password.
+    @staticmethod
+    def add_new_user(UserName:str,Password:str):
+        users = Security.load_users()
+        if any(u["username"] == UserName for u in users):
+            print("User already exists.")
+            return
+        
+        pass_bytes = Password.encode("utf-8")
+        hashed = bcrypt.hashpw(pass_bytes, bcrypt.gensalt())
+        record = {"username":UserName, "hash":hashed.decode("utf-8"),"maxAttempts":3, "timeoutTime":30,"failedAttempts": 0,"lockoutUntil": 0}
+        users.append(record)
+        Security.save_users(users)
+        
+        #ORGANIZATION: secure_access function for checking user credentials.
+    @staticmethod    
+    def check_user(UserName:str,Password:str):
+        users = Security.load_users()
+
+        hashed = Security.hash_username(UserName)
+
+        for user in users:
+            if user["username"] == hashed:
+                # Check if the account is locked
+                now = time.time()
+                if now >= user.get("lockoutUntil", 0) and user.get("failedAttempts", 0) >= user.get("maxAttempts", 3):
+                    user["failedAttempts"] = 0
+                    user["lockoutUntil"] = 0
+                    Security.save_users(users)
+
+                if now < user.get("lockoutUntil", 0):
+                    return "LockedOut", user
+
+                # Validate password
+                if bcrypt.checkpw(Password.encode("utf-8"), user["hash"].encode("utf-8")):
+                    # reset fail counter
+                    user["failedAttempts"] = 0
+                    user["lockoutUntil"] = 0
+                    Security.save_users(users)
+                    return "Valid", user
+                else:
+                    # track failed attempt
+                    user["failedAttempts"] = user.get("failedAttempts", 0) + 1
+                    if user["failedAttempts"] >= user.get("maxAttempts", 3):
+                        user["lockoutUntil"] = now + user.get("timeoutTime", 30)
+                    Security.save_users(users)
+                    return "Blocked", user
+
+        # username not found
+        return "Invalid", users
+    
+    @staticmethod
+    def change_username(new_username: str, user_temp, current_user, accounts_path, users):
+
+        old_hashed = user_temp["username"]
+        new_hashed = Security.hash_username(new_username)
+
+        old_folder_name_path = os.path.join(accounts_path, old_hashed)
+        new_folder_name_path = os.path.join(accounts_path, new_hashed)
+
+        if os.path.exists(old_folder_name_path):
+            os.rename(old_folder_name_path, new_folder_name_path)
+
+        user_temp["username"] = new_hashed
+        current_user["username"] = new_username
+        
+
+        Security.save_users(users)
+        
+        return new_folder_name_path
+
+    #ORGANIZATION: secure_access function for changing password. does not require the original password.
+    @staticmethod
+    def change_password(new_password: str, users, user_temp) -> bool:
+        hashed = bcrypt.hashpw(new_password.encode("utf-8"), bcrypt.gensalt())
+        user_temp["hash"] = hashed.decode("utf-8")
+        Security.save_users(users)
+        return True
+    
+    @staticmethod
+    def folder_key(folder, password):
+        key_file = os.path.join(folder, ".key")
+
+        if not os.path.exists(key_file):
+            folderKey = Fernet.generate_key()
+            salt = os.urandom(16)
+            kdf = Scrypt(salt=salt, length=32, n=2**14, r=8, p=1)
+            derived_key = base64.urlsafe_b64encode(kdf.derive(password.encode()))
+            fernet = Fernet(derived_key)
+            encrypted_folder_key = fernet.encrypt(folderKey)
+            with open(key_file, "wb") as f:
+                f.write(salt + encrypted_folder_key)
+        else:
+            with open(key_file, "rb") as f:
+                data = f.read()
+                salt = data[:16]
+                encrypted_folder_key = data[16:]
+            kdf = Scrypt(salt=salt, length=32, n=2**14, r=8, p=1)
+            derived_key = base64.urlsafe_b64encode(kdf.derive(password.encode()))
+            fernet = Fernet(derived_key)
+            folderKey = fernet.decrypt(encrypted_folder_key)
+
+        return Fernet(folderKey)
+    
+    @staticmethod
+    def create_file(new_password, use_separate: bool, acct_path, acct_password, filepath):
+        cipher = Security.folder_key(acct_path, acct_password)
+        if use_separate:
+
+            # derive a Fernet key from password
+            salt = os.urandom(16)
+            kdf = Scrypt(salt=salt, length=32, n=2**14, r=8, p=1)
+            key = base64.urlsafe_b64encode(kdf.derive(new_password.encode()))
+            fernet = Fernet(key)
+
+            # store salt and flag in .filekey
+            with open(filepath + ".filekey", "wb") as kf:
+                kf.write(salt)
+            # encrypt blank file
+            encrypted_blank = fernet.encrypt(b"")
+        else:
+            # normal encryption with folder key
+            encrypted_blank = cipher.encrypt(b"")
+            
+        return encrypted_blank
+
+    @staticmethod
+    def load_file_encryption(file_key_path, account_path, account_password, file_password):
+        if os.path.exists(file_key_path):
+            salt = open(file_key_path, "rb").read()
+            if file_password is None:
+                return
+            kdf = Scrypt(salt=salt, length=32, n=2**14, r=8, p=1)
+            key = base64.urlsafe_b64encode(kdf.derive(file_password.encode()))
+            cipher = Fernet(key)
+        else:
+            cipher = Security.folder_key(account_path, account_password)
+            
+        return cipher
+        
+        #ORGANIZATION: secure_access function for loading encrypted files.
+    @staticmethod
+    def load_encrypted_file(encryption, cipher):
+        try:
+            decrypted = cipher.decrypt(encryption)
+            return decrypted.decode()
+        except Exception:
+            test = ("this is a test. If you see this when reviewing, let me know.")
+            return None
+    
+    @staticmethod
+    def save_encrypted_file(data, cipher):
+        encrypted = cipher.encrypt(data.encode())
+        return encrypted
