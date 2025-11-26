@@ -315,7 +315,9 @@ class NoteGui:
                         return
                     #else actually change it
                     nonlocal acct_path
-                    acct_path, current_user, user_temp = security_access.Security.change_username(new_username, user_temp, current_user, self.accounts_path, users)
+                    nonlocal current_user
+                    nonlocal user_temp
+                    acct_path, current_user, user_temp = security_access.Security.change_username(new_username, current_user, user_temp, self.accounts_path, users)
                     messagebox.showinfo("Success", f"Username changed to {new_username}.", parent=settings)
                     
             #change password

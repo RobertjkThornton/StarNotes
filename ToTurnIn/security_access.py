@@ -9,9 +9,17 @@ from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 class Security:
     @staticmethod
     def save_users(users):
-        with open("Users.txt", "w", encoding="utf-8") as f:
-            for user in users:
-                f.write(json.dumps(user) + "\n")
+        cipher = Security.get_master_key()
+        
+        # Serialize all users to a single string
+        data = ""
+        for user in users:
+            data += json.dumps(user) + "\n"
+        
+        # Encrypt and save
+        encrypted_data = cipher.encrypt(data.encode("utf-8"))
+        with open("Users.txt", "wb") as f:
+            f.write(encrypted_data)
     @staticmethod
     def hash_username(username: str) -> str:
 
@@ -28,18 +36,50 @@ class Security:
         folder = base64.urlsafe_b64encode(derived).decode("utf-8")
 
         # Optional: shorten folder name
-        return folder[:16]           
+        return folder[:16]
+
+    @staticmethod
+    def get_master_key():
+        """Get or create the master encryption key for Users.txt."""
+        key_file = ".master.key"
+        
+        if not os.path.exists(key_file):
+            # Generate a new master key
+            master_key = Fernet.generate_key()
+            with open(key_file, "wb") as f:
+                f.write(master_key)
+            # Make it hidden on Windows (optional, requires pywin32 or ctypes)
+            try:
+                import ctypes
+                ctypes.windll.kernel32.SetFileAttributesW(key_file, 2)  # FILE_ATTRIBUTE_HIDDEN
+            except:
+                pass
+        else:
+            with open(key_file, "rb") as f:
+                master_key = f.read()
+        
+        return Fernet(master_key)
 
     @staticmethod
     def load_users():
         users = []
         if os.path.exists("Users.txt"):
-            with open("Users.txt", "r", encoding="utf-8") as f:
-                for line in f:
-                    if not line.strip():
-                        continue
-                    rec = json.loads(line)
-                    users.append(rec)
+            cipher = Security.get_master_key()
+            with open("Users.txt", "rb") as f:
+                encrypted_data = f.read()
+            
+            if encrypted_data:
+                try:
+                    decrypted_data = cipher.decrypt(encrypted_data).decode("utf-8")
+                    for line in decrypted_data.split("\n"):
+                        if not line.strip():
+                            continue
+                        rec = json.loads(line)
+                        users.append(rec)
+                except Exception:
+                    # If decryption fails, file might be corrupted or using old format
+                    # Return empty list to prevent crashes
+                    pass
         return users
 
     #ORGANIZATION: Secure_Access for adding a user / creating password.
@@ -103,9 +143,9 @@ class Security:
         return "Invalid", users
     
     @staticmethod
-    def change_username(new_username: str, user_temp, current_user, accounts_path, users):
+    def change_username(new_username: str, current_user, user_temp, accounts_path, users):
 
-        old_hashed = user_temp["username"]
+        old_hashed = user_temp["username"] 
         new_hashed = Security.hash_username(new_username)
 
         old_folder_name_path = os.path.join(accounts_path, old_hashed)
@@ -120,7 +160,7 @@ class Security:
 
         Security.save_users(users)
         
-        return new_folder_name_path, current_user, user_temp
+        return new_folder_name_path, current_user, user_temp  #, user_temp FIXME: testing to see if user_temp can be removed
 
     #ORGANIZATION: secure_access function for changing password. Requires the original password for verification.
     @staticmethod
