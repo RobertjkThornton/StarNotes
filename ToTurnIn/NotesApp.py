@@ -82,7 +82,12 @@ class NoteGui:
                 
         if can_add:
             hashed = security_access.Security.hash_username(new_user)
-            security_access.Security.add_new_user(hashed, new_pass)
+            success = security_access.Security.add_new_user(hashed, new_pass)
+            if success == "UserAdded":
+                messagebox.showinfo("Success", "Account Created Successfully", parent=self.notes)
+            elif success == "UserExists":
+                messagebox.showerror("Error", "Username already exists.", parent=self.notes)
+            
 
     #UI function for checking user credentials.
     def check_user_ui(self, user_name:str, password:str):

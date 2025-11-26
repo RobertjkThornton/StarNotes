@@ -88,13 +88,14 @@ class Security:
         users = Security.load_users()
         if any(u["username"] == UserName for u in users):
             print("User already exists.")
-            return
+            return "UserExists"
         
         pass_bytes = Password.encode("utf-8")
         hashed = bcrypt.hashpw(pass_bytes, bcrypt.gensalt())
         record = {"username":UserName, "hash":hashed.decode("utf-8"),"maxAttempts":3, "timeoutTime":30,"failedAttempts": 0,"lockoutUntil": 0}
         users.append(record)
         Security.save_users(users)
+        return "UserAdded"
         
         #ORGANIZATION: secure_access function for checking user credentials.
     @staticmethod
