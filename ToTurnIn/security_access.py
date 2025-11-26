@@ -57,6 +57,15 @@ class Security:
         Security.save_users(users)
         
         #ORGANIZATION: secure_access function for checking user credentials.
+    @staticmethod
+    def verify_password(username: str, password: str, users) -> bool:
+        """Verify if the password is correct for the given username."""
+        hashed = Security.hash_username(username)
+        for user in users:
+            if user["username"] == hashed:
+                return bcrypt.checkpw(password.encode("utf-8"), user["hash"].encode("utf-8"))
+        return False
+
     @staticmethod    
     def check_user(UserName:str,Password:str):
         users = Security.load_users()
@@ -76,7 +85,7 @@ class Security:
                     return "LockedOut", user
 
                 # Validate password
-                if bcrypt.checkpw(Password.encode("utf-8"), user["hash"].encode("utf-8")):
+                if Security.verify_password(UserName, Password, users):
                     # reset fail counter
                     user["failedAttempts"] = 0
                     user["lockoutUntil"] = 0
@@ -111,15 +120,61 @@ class Security:
 
         Security.save_users(users)
         
-        return new_folder_name_path
+        return new_folder_name_path, current_user, user_temp
 
-    #ORGANIZATION: secure_access function for changing password. does not require the original password.
+    #ORGANIZATION: secure_access function for changing password. Requires the original password for verification.
     @staticmethod
-    def change_password(new_password: str, users, user_temp) -> bool:
+    def change_password(old_password: str, new_password: str, users, user_temp, username: str, account_path: str) -> bool:
+        # Verify the old password is correct
+        if not Security.verify_password(username, old_password, users):
+            return False
+        
+        # Re-encrypt files with the new password
+        Security.reencrypt_files_after_password_change(account_path, old_password, new_password)
+        
+        # Update the password hash
         hashed = bcrypt.hashpw(new_password.encode("utf-8"), bcrypt.gensalt())
         user_temp["hash"] = hashed.decode("utf-8")
         Security.save_users(users)
         return True
+    
+    @staticmethod
+    def reencrypt_files_after_password_change(account_path: str, old_password: str, new_password: str):
+        """Re-encrypt all files without separate passwords when account password changes."""
+        if not os.path.exists(account_path):
+            return
+        
+        key_file = os.path.join(account_path, ".key")
+        
+        # Load the existing folder key using the old password
+        if not os.path.exists(key_file):
+            return  # No key file exists, nothing to re-encrypt
+        
+        with open(key_file, "rb") as f:
+            data = f.read()
+            salt = data[:16]
+            encrypted_folder_key = data[16:]
+        
+        # Decrypt the folder key with the old password
+        kdf = Scrypt(salt=salt, length=32, n=2**14, r=8, p=1)
+        old_derived_key = base64.urlsafe_b64encode(kdf.derive(old_password.encode()))
+        old_fernet = Fernet(old_derived_key)
+        folder_key = old_fernet.decrypt(encrypted_folder_key)
+        
+        # Re-encrypt the folder key with the new password
+        new_salt = os.urandom(16)
+        new_kdf = Scrypt(salt=new_salt, length=32, n=2**14, r=8, p=1)
+        new_derived_key = base64.urlsafe_b64encode(new_kdf.derive(new_password.encode()))
+        new_fernet = Fernet(new_derived_key)
+        new_encrypted_folder_key = new_fernet.encrypt(folder_key)
+        
+        # Save the re-encrypted folder key
+        with open(key_file, "wb") as f:
+            f.write(new_salt + new_encrypted_folder_key)
+        
+        # Note: The actual file contents don't need to be re-encrypted because they're
+        # encrypted with the folder key, which remains the same. Only the .key file
+        # itself needs to be re-encrypted with the new password.
     
     @staticmethod
     def folder_key(folder, password):

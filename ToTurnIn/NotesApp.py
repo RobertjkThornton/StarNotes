@@ -141,7 +141,7 @@ class NoteGui:
 
         big_font = font.Font(family="Helvetica", size=25)
 
-        hashed = security_access.Security.hash_username(acct_name)
+        hashed = security_access.Security.hash_username(current_user["username"])
         acct_path = os.path.join(self.accounts_path, hashed)
         
         os.makedirs(acct_path, exist_ok=True)
@@ -186,7 +186,7 @@ class NoteGui:
                     font=big_font,
                     width=20,
                     height=2,
-                    command=lambda f=file: self.open_note(acct_path, f, acct_password),
+                    command=lambda f=file: self.open_note(acct_path, f, current_user["password"]),
                 ).pack(side=tk.TOP, pady=2)
 
             #used to stop an error
@@ -222,7 +222,7 @@ class NoteGui:
                     return
 
             #encrypted blank for a file thats empty
-            encrypted_blank = security_access.Security.create_file(new_password, use_separate, acct_path, acct_password, filepath)
+            encrypted_blank = security_access.Security.create_file(new_password, use_separate, acct_path, current_user["password"], filepath)
 
             notes_access.NotesAccess.save_encrypted_file(filepath, encrypted_blank)
         
@@ -273,7 +273,7 @@ class NoteGui:
             users = security_access.Security.load_users()
             user_temp = None
             for user in users:
-                hashed_acct = security_access.Security.hash_username(acct_name)
+                hashed_acct = security_access.Security.hash_username(current_user["username"])
                 if user["username"] == hashed_acct:
                     user_temp = user
                     break
@@ -315,23 +315,34 @@ class NoteGui:
                         return
                     #else actually change it
                     nonlocal acct_path
-                    acct_path = security_access.Security.change_username(new_username, user_temp, current_user, self.accounts_path, users)
+                    acct_path, current_user, user_temp = security_access.Security.change_username(new_username, user_temp, current_user, self.accounts_path, users)
                     messagebox.showinfo("Success", f"Username changed to {new_username}.", parent=settings)
                     
             #change password
             change_password = tk.Button(settings_frame, width=35, text = "Change Password",command=lambda: change_password_ui())
             change_password.pack(pady=2)
             def change_password_ui():
-                new_password = simpledialog.askstring("Change Password", "Enter new Password:", parent=settings,show="*")
-                if not new_password:
+                old_password = simpledialog.askstring("Current Password", "Enter current Password:", parent=settings, show="*")
+                if old_password is None or old_password == "":
+                    messagebox.showinfo("Error", "Current password is required.", parent=settings)
+                    return
+
+                new_password = simpledialog.askstring("Change Password", "Enter new Password:", parent=settings, show="*")
+                if new_password is None or new_password == "":
                     messagebox.showinfo("Error", "Password is Invalid.", parent=settings)
                     return
-                confirm_password = simpledialog.askstring("Confirm Password", "Confirm Password:", parent=settings,show="*")
+                confirm_password = simpledialog.askstring("Confirm Password", "Confirm Password:", parent=settings, show="*")
                 if new_password != confirm_password:
                     messagebox.showerror("Error", "Passwords do not match.", parent=settings)
                     return
-                security_access.Security.change_password(new_password, users, user_temp)
-                messagebox.showinfo("Success", "Password updated successfully.", parent=settings)
+
+                # pass old password into change_password and check result
+                success = security_access.Security.change_password(old_password, new_password, users, user_temp, current_user["username"], acct_path)
+                if success:
+                    current_user["password"] = new_password
+                    messagebox.showinfo("Success", "Password updated successfully.", parent=settings)
+                else:
+                    messagebox.showerror("Error", "Old password is incorrect.", parent=settings)
 
             #exit settings menu button same as closing window
             exit_button = tk.Button(settings_frame, width=25, text = "EXIT",command=lambda: settings.destroy())
