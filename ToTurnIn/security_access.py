@@ -52,7 +52,9 @@ class Security:
             try:
                 import ctypes
                 ctypes.windll.kernel32.SetFileAttributesW(key_file, 2)  # FILE_ATTRIBUTE_HIDDEN
-            except:
+            except (ImportError, AttributeError, OSError):
+                # ctypes not available, not on Windows, or permission denied
+                # File will still work, just not hidden
                 pass
         else:
             with open(key_file, "rb") as f:
@@ -76,15 +78,17 @@ class Security:
                             continue
                         rec = json.loads(line)
                         users.append(rec)
-                except Exception:
-                    # If decryption fails, file might be corrupted or using old format
-                    # Return empty list to prevent crashes
-                    pass
+                except Exception as e:
+                    # Decryption failed - could be wrong key, corrupted data, or tampering
+                    error_type = type(e).__name__
+                    raise RuntimeError(f"Unable to decrypt user database. The file may be corrupted or tampered with. ({error_type}: {str(e)})")
         return users
 
     #ORGANIZATION: Secure_Access for adding a user / creating password.
     @staticmethod
     def add_new_user(UserName:str,Password:str):
+        # load_users may raise RuntimeError if database is corrupted
+        # Let it propagate to caller for handling
         users = Security.load_users()
         if any(u["username"] == UserName for u in users):
             print("User already exists.")
@@ -109,6 +113,8 @@ class Security:
 
     @staticmethod    
     def check_user(UserName:str,Password:str):
+        # load_users may raise RuntimeError if database is corrupted
+        # Let it propagate to caller for handling
         users = Security.load_users()
 
         hashed = Security.hash_username(UserName)

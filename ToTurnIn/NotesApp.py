@@ -3,6 +3,7 @@
 import tkinter as tk
 from tkinter import simpledialog, messagebox, font
 import os
+import sys
 import base64
 import time
 from cryptography.fernet import Fernet
@@ -13,8 +14,12 @@ import notes_access
 class NoteGui:
     #initilization for the app called at end of file
     def __init__(self):
+        try:
             os.makedirs("Accounts", exist_ok=True)
             self.accounts_path = os.path.join(os.getcwd(), "Accounts")
+            
+            # Test that user database is accessible before starting UI
+            security_access.Security.load_users()
 
             # Main window
             self.notes = tk.Tk()
@@ -27,6 +32,16 @@ class NoteGui:
             self.load_login()
 
             self.notes.mainloop()
+        except RuntimeError as e:
+            # Critical error loading user database - alert user and exit safely
+            root = tk.Tk()
+            root.withdraw()
+            messagebox.showerror(
+                "Critical Error",
+                f"Cannot start application:\n\n{str(e)}\n\nThe application will now exit. Please check your files or restore from backup."
+            )
+            root.destroy()
+            sys.exit(1)
     
 
     # --------------------------------------------------------
@@ -54,7 +69,18 @@ class NoteGui:
         new_user:simpledialog
         new_pass:simpledialog
         can_add = False
-        users = security_access.Security.load_users()
+        try:
+            users = security_access.Security.load_users()
+        except RuntimeError as e:
+            result = messagebox.askyesno(
+                "Critical Database Error",
+                f"Cannot access user database:\n\n{str(e)}\n\nThis is a critical error. Do you want to exit the application now?\n\n(Continuing may risk data loss)",
+                parent=self.notes
+            )
+            if result:  # User clicked Yes
+                self.notes.destroy()
+                sys.exit(1)
+            return
 
         #loop so it keeps popping up until you close it or put in a valid name
         choosing_user = True
@@ -91,7 +117,18 @@ class NoteGui:
 
     #UI function for checking user credentials.
     def check_user_ui(self, user_name:str, password:str):
-        checked_account, user = security_access.Security.check_user(user_name, password)
+        try:
+            checked_account, user = security_access.Security.check_user(user_name, password)
+        except RuntimeError as e:
+            result = messagebox.askyesno(
+                "Critical Database Error",
+                f"Cannot access user database:\n\n{str(e)}\n\nThis is a critical error. Do you want to exit the application now?\n\n(Continuing may risk data loss)",
+                parent=self.notes
+            )
+            if result:  # User clicked Yes
+                self.notes.destroy()
+                sys.exit(1)
+            return "Invalid"
         now = time.time()
         #check if user can attempt login
         if checked_account == "LockedOut":
@@ -275,7 +312,20 @@ class NoteGui:
             settings_frame.pack(pady=2)
 
             #find the user so settings can be changed on the json
-            users = security_access.Security.load_users()
+            try:
+                users = security_access.Security.load_users()
+            except RuntimeError as e:
+                result = messagebox.askyesno(
+                    "Critical Database Error",
+                    f"Cannot access user database:\n\n{str(e)}\n\nThis is a critical error. Do you want to exit the application now?\n\n(Continuing may risk data loss)",
+                    parent=settings
+                )
+                settings.destroy()
+                if result:  # User clicked Yes
+                    notes_app.destroy()
+                    self.notes.destroy()
+                    sys.exit(1)
+                return
             user_temp = None
             for user in users:
                 hashed_acct = security_access.Security.hash_username(current_user["username"])
