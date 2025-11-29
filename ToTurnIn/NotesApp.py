@@ -50,12 +50,12 @@ class NoteGui:
 
     #checks users login information
     def login_check(self):
-        user = user_name.get()
-        pwd = password_box.get()  # store password before destroying window
+        user = self.user_name.get()
+        pwd = self.password_box.get()  # store password before destroying window
         checked_return = self.check_user_ui(user, pwd)
 
-        user_name.delete(0, tk.END)
-        password_box.delete(0, tk.END)   
+        self.user_name.delete(0, tk.END)
+        self.password_box.delete(0, tk.END)   
 
         #if valid user and pass, open the account
         if checked_return == "Valid":
@@ -148,21 +148,19 @@ class NoteGui:
 
     #loads the login screen after logout
     def load_login(self):
-        global user_name, password_box
-
         login_name_frame = tk.Frame(self.notes)
         login_name_frame.pack(pady=20)
 
         tk.Label(login_name_frame, text="Username", width=15).pack(side=tk.LEFT, padx=5)
-        user_name = tk.Entry(login_name_frame, width=30)
-        user_name.pack(side=tk.LEFT, padx=5)
+        self.user_name = tk.Entry(login_name_frame, width=30)
+        self.user_name.pack(side=tk.LEFT, padx=5)
 
         login_pass_frame = tk.Frame(self.notes)
         login_pass_frame.pack(pady=10)
 
         tk.Label(login_pass_frame, text="Password", width=15).pack(side=tk.LEFT, padx=5)
-        password_box = tk.Entry(login_pass_frame, width=30, show="*")
-        password_box.pack(side=tk.LEFT, padx=5)
+        self.password_box = tk.Entry(login_pass_frame, width=30, show="*")
+        self.password_box.pack(side=tk.LEFT, padx=5)
 
         tk.Button(self.notes, text="Login", width=15, command=self.login_check).pack(pady=20)
         tk.Button(self.notes, text="Create New Account", width=15, command=self.create_acct).pack(pady=20)
