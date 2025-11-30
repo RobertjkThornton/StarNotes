@@ -11,6 +11,25 @@ from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 import security_access
 import notes_access 
 
+def sanitize_path_component(name):
+    """Sanitize filename or username to prevent path traversal attacks.
+    Removes path separators and parent directory references while allowing
+    all other characters (including special chars for passwords)."""
+    if not name:
+        return None
+    
+    # Remove any path separators and parent directory references
+    # This prevents traversal attacks like "../../file" or "..\\file"
+    sanitized = name.replace("..", "").replace("/", "").replace("\\", "").replace(":", "")
+    
+    # Remove any null bytes that could truncate filenames
+    sanitized = sanitized.replace("\x00", "")
+    
+    # Strip leading/trailing whitespace and dots (which can cause issues on some filesystems)
+    sanitized = sanitized.strip().strip(".")
+    
+    return sanitized if sanitized else None
+
 class NoteGui:
     #initilization for the app called at end of file
     def __init__(self):
@@ -86,6 +105,12 @@ class NoteGui:
         choosing_user = True
         while choosing_user:
             new_user = simpledialog.askstring("Input", "Enter New Account Name:", parent=self.notes)
+            if new_user is None:  # User cancelled
+                return
+            new_user = sanitize_path_component(new_user)
+            if not new_user:
+                messagebox.showerror("Error", "Invalid Username (cannot contain path separators)", parent=self.notes)
+                continue
             if new_user not in users:
                 break
             else:
@@ -239,6 +264,12 @@ class NoteGui:
             if not file_name or file_name.strip() == "":
                 messagebox.showinfo("Error", "Invalid file name", parent=notes_app)
                 return
+            
+            # Sanitize filename to prevent path traversal
+            file_name = sanitize_path_component(file_name)
+            if not file_name:
+                messagebox.showinfo("Error", "Invalid file name (cannot contain path separators)", parent=notes_app)
+                return
 
             #path of file
             filepath = os.path.join(acct_path, file_name + ".txt")
@@ -362,6 +393,13 @@ class NoteGui:
                 if not new_username:
                     messagebox.showerror("Error", "Username is Invalid.", parent=settings)
                     return
+                
+                # Sanitize username to prevent path traversal
+                new_username = sanitize_path_component(new_username)
+                if not new_username:
+                    messagebox.showerror("Error", "Username is Invalid (cannot contain path separators).", parent=settings)
+                    return
+                
                 if new_username:
                     if any(u["username"] == new_username for u in users):
                         messagebox.showerror("Error", "Username is Invalid.", parent=settings)
